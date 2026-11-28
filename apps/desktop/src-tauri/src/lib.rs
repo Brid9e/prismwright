@@ -8,6 +8,7 @@
 pub mod bundle;
 pub mod commands;
 pub mod fs_util;
+pub mod screen_pick;
 
 /// 构建并运行 Tauri 应用（阻塞至窗口关闭）。
 ///
@@ -46,6 +47,7 @@ pub fn run() {
             commands::read_file_bytes,
             commands::list_imported_themes,
             commands::install_theme,
+            screen_pick::capture_screen_png,
             bundle::bundle_export,
             bundle::bundle_inspect,
             bundle::bundle_extract,

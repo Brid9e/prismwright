@@ -64,7 +64,10 @@
     "hue": "Hue",
     "alpha": "Opacity",
     "hex": "Hex color",
-    "pickScreen": "Pick from screen"
+    "pickScreen": "Pick from screen",
+    "pickScreenHint": "Click anywhere on screen to pick a color. Esc or right-click to cancel.",
+    "screenLoading": "Capturing screen…",
+    "screenError": "Could not capture the screen"
   },
   "defaultBack": {
     "banner": "Editing the shared default card back — every series without its own back uses it.",

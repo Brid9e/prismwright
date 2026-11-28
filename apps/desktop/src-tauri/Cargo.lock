@@ -2719,6 +2719,8 @@ name = "prismwright"
 version = "0.1.0"
 dependencies = [
  "aes-gcm",
+ "base64 0.22.1",
+ "png 0.17.16",
  "serde",
  "serde_json",
  "tauri",
@@ -2727,6 +2729,7 @@ dependencies = [
  "tauri-plugin-fs",
  "tauri-plugin-opener",
  "tauri-plugin-store",
+ "windows-sys 0.61.2",
  "zip",
 ]
 

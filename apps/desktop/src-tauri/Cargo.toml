@@ -27,6 +27,17 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 aes-gcm = "0.10"
 zip = { version = "2", default-features = false, features = ["deflate"] }
+# 屏幕取色：PNG 编码与 base64 回传（见 `src/screen_pick.rs`）。
+base64 = "0.22"
+png = "0.17"
+
+# GDI 截屏只在 Windows 上有实现。
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_UI_WindowsAndMessaging",
+] }
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
