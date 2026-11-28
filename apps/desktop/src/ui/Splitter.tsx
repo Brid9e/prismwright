@@ -19,8 +19,9 @@ import { layoutSizes, type LayoutMode } from "../app/layoutMode"
  */
 function Handle() {
   return (
-    <PanelResizeHandle className="group relative w-2 transition-colors">
-      <span className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 rounded-full bg-transparent transition-colors group-data-[resize-handle-state=hover]:bg-accent/50 group-data-[resize-handle-state=drag]:bg-accent" />
+    <PanelResizeHandle className="group relative flex w-2 items-center justify-center transition-colors">
+      {/* 用 flex 居中而不是 left-1/2 + translate：避免亚像素四舍五入把线推到分隔条一侧。 */}
+      <span className="h-full w-0.5 rounded-full bg-transparent transition-colors group-data-[resize-handle-state=hover]:bg-accent/50 group-data-[resize-handle-state=drag]:bg-accent" />
     </PanelResizeHandle>
   )
 }

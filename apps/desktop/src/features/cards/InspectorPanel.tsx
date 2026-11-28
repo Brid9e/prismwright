@@ -241,8 +241,8 @@ export function InspectorPanel() {
           <ResizePanel id="inspector" order={1} defaultSize={66} minSize={30} className="min-h-0">
             <ScrollArea className="h-full">{body}</ScrollArea>
           </ResizePanel>
-          <PanelResizeHandle className="group relative h-2 transition-colors">
-            <span className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-transparent transition-colors group-data-[resize-handle-state=hover]:bg-accent/50 group-data-[resize-handle-state=drag]:bg-accent" />
+          <PanelResizeHandle className="group relative flex h-2 w-full items-center justify-center transition-colors">
+            <span className="h-0.5 w-full rounded-full bg-transparent transition-colors group-data-[resize-handle-state=hover]:bg-accent/50 group-data-[resize-handle-state=drag]:bg-accent" />
           </PanelResizeHandle>
           <ResizePanel
             id="layers"
