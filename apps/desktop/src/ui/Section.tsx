@@ -1,8 +1,8 @@
 /**
- * 面板内的分组卡：把长属性列表按语义折成几块。
+ * 面板内的语义分组：把长属性列表按标题折成几块。
  *
- * 与 `Panel` 的区别：`Panel` 是占满整块的三栏外壳，`SectionCard` 是外壳**内部**的圆角卡片。
- * 展开态由组件自身持有（非受控）；同一面板里的多张卡各自独立折叠。
+ * 不再自带背景 / 边框 / 内边距——外层检查器已经有面板底色与 `p-3`，再套一层卡片只会
+ * 形成「区域内再套区域」。控件对齐由外层内边距统一提供。
  *
  * `Section` 是旧名，保留导出以免迁移期大面积改调用点，行为等同 `SectionCard`。
  */
@@ -31,8 +31,8 @@ export function SectionCard({
   const [open, setOpen] = useState(defaultOpen)
 
   return (
-    <div className="overflow-hidden rounded-card bg-elevated/40">
-      <div className="flex h-row items-center gap-2 px-3">
+    <div>
+      <div className="flex h-row items-center gap-2 px-0">
         {collapsible && (
           <button
             type="button"
@@ -47,7 +47,7 @@ export function SectionCard({
         <span className="select-none text-body font-semibold text-muted">{title}</span>
         <div className="ml-auto flex items-center gap-1">{actions}</div>
       </div>
-      {(!collapsible || open) && <div className="px-3 pb-3">{children}</div>}
+      {(!collapsible || open) && <div>{children}</div>}
     </div>
   )
 }

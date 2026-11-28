@@ -327,7 +327,7 @@ function AddEffectMenu({
     <DropdownMenu.Root>
       {/* 触发按钮占满一整行、底色取面板之上更亮的一档（`elevated`），作分组末尾的收尾动作。
           负外边距让底色延伸到卡片边缘，内容仍与分组标题对齐；`w-full` 显式铺满。 */}
-      <div className="-mx-3 px-3 pb-1 pt-2">
+      <div className="px-0 pb-1 pt-2">
         <DropdownMenu.Trigger className="flex h-control w-full items-center justify-center gap-2 rounded-control bg-elevated px-2 text-body text-muted outline-none hover:text-foreground focus:ring-1 focus:ring-ring data-[state=open]:text-foreground">
           <Plus size={13} />
           {t("add")}
@@ -403,7 +403,7 @@ function EffectRow({
 
   return (
     <div>
-      <div className="-mx-3 flex min-h-row items-center gap-2 px-3 py-1">
+      <div className="flex min-h-row items-center gap-2 px-0 py-1">
         <Switch checked={effect.enabled} onChange={() => onToggle(effect.id)} ariaLabel={name} />
 
         {/* 调序只对相位组开放——其它两组在着色器里是无序通路，顺序不影响画面。 */}
@@ -505,7 +505,7 @@ export function EffectStack({
 
         return (
           <div key={role} className="flex flex-col gap-1">
-            <div className="-mx-3 select-none px-3 py-1 text-num font-medium uppercase tracking-wide text-muted">
+            <div className="select-none px-0 py-1 text-num font-medium uppercase tracking-wide text-muted">
               {t(`role.${role}`)}
             </div>
 
