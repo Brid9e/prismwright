@@ -8,7 +8,8 @@ import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, ty
 import { useTranslation } from "react-i18next"
 import * as Popover from "@radix-ui/react-popover"
 import * as RadixSlider from "@radix-ui/react-slider"
-import { alphaOf } from "@prismwright/schema"
+import { Pipette } from "lucide-react"
+import { alphaOf, withAlpha } from "@prismwright/schema"
 import {
   hexToHsv,
   hsvToHex,
@@ -30,6 +31,20 @@ export interface ColorPickerProps {
 
 /** 无有效色值时的种子：白色（HSV 表达，避免在组件里写 hex 字面量）。 */
 const FALLBACK_HSV: Hsv = { h: 0, s: 0, v: 1 }
+
+/** 浏览器 / WebView2 的系统级取色器；TS 的 lib.dom 还没有它的类型，故本地声明。 */
+interface EyeDropperResult {
+  sRGBHex: string
+}
+interface EyeDropperInstance {
+  open(options?: { signal?: AbortSignal }): Promise<EyeDropperResult>
+}
+type EyeDropperConstructor = new () => EyeDropperInstance
+
+function eyeDropperCtor(): EyeDropperConstructor | null {
+  const ctor = (globalThis as { EyeDropper?: EyeDropperConstructor }).EyeDropper
+  return typeof ctor === "function" ? ctor : null
+}
 
 function clamp01(value: number): number {
   return Math.min(1, Math.max(0, value))
@@ -126,8 +141,25 @@ export function ColorPicker({
     onChange(normalized)
   }
 
+  /**
+   * 系统级吸管：WebView2 / Chromium 的 EyeDropper 可以取屏幕任意位置。
+   * 它只返回不透明 RGB，故保留当前透明度；取消选择时静默返回。
+   */
+  async function pickScreenColor() {
+    const Ctor = eyeDropperCtor()
+    if (!Ctor) return
+    try {
+      const { sRGBHex } = await new Ctor().open()
+      setHsv(hexToHsv(sRGBHex))
+      onChange(withAlpha(sRGBHex, alpha))
+    } catch {
+      // 用户按 Esc / 点空白取消，不写数据。
+    }
+  }
+
   const displayHex = normalizeHexInput(value) ?? ""
   const hasValue = displayHex !== ""
+  const canPickScreen = eyeDropperCtor() !== null
   // 色块用正方形，圆角与输入框同档（rounded-control）；不再做成扁长条。
   const swatchSize = size === "md" ? "h-5 w-5" : "h-4 w-4"
   const pickerStyle = { "--picker-hue": `${hsv.h}` } as CSSProperties
@@ -229,6 +261,17 @@ export function ColorPicker({
                 }}
                 className="h-control min-w-0 flex-1 rounded-control border border-line-soft bg-sunken px-1.5 font-mono text-num text-foreground outline-none focus:border-accent"
               />
+              {canPickScreen && (
+                <button
+                  type="button"
+                  aria-label={t("colorPicker.pickScreen")}
+                  title={t("colorPicker.pickScreen")}
+                  onClick={() => void pickScreenColor()}
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-control text-muted outline-none hover:bg-elevated hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent/50"
+                >
+                  <Pipette size={13} />
+                </button>
+              )}
               <span className="w-8 shrink-0 text-right text-num tabular-nums text-muted">
                 {Math.round(alpha * 100)}%
               </span>

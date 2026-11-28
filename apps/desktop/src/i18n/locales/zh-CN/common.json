@@ -63,7 +63,8 @@
     "saturationValue": "饱和度与明度",
     "hue": "色相",
     "alpha": "透明度",
-    "hex": "十六进制色值"
+    "hex": "十六进制色值",
+    "pickScreen": "从屏幕拾取"
   },
   "defaultBack": {
     "banner": "正在编辑全系列默认卡背：没有单独卡背的系列都用这一份。",

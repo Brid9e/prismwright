@@ -63,7 +63,8 @@
     "saturationValue": "Saturation and value",
     "hue": "Hue",
     "alpha": "Opacity",
-    "hex": "Hex color"
+    "hex": "Hex color",
+    "pickScreen": "Pick from screen"
   },
   "defaultBack": {
     "banner": "Editing the shared default card back — every series without its own back uses it.",
