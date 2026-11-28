@@ -66,7 +66,6 @@
     "hex": "十六进制色值",
     "pickScreen": "从屏幕拾取",
     "pickScreenHint": "点击屏幕上任意位置拾取颜色，Esc 或右键取消",
-    "screenLoading": "正在截取屏幕…",
     "screenError": "无法截取屏幕"
   },
   "defaultBack": {
