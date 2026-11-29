@@ -83,7 +83,7 @@ export function CardIdentityDialog({ card, open, onClose }: CardIdentityDialogPr
           <Button variant="ghost" onClick={onClose}>
             {tc("action.cancel")}
           </Button>
-          <Button onClick={save}>{tc("action.confirm")}</Button>
+          <Button variant="primary" onClick={save}>{tc("action.confirm")}</Button>
         </div>
       </div>
     </DialogShell>

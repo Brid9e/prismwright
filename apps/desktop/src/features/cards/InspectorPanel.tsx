@@ -208,7 +208,7 @@ export function InspectorPanel() {
                 aria-label={tc("identity.edit")}
                 title={tc("identity.edit")}
                 onClick={() => setIdentityOpen(true)}
-                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-control bg-accent text-accent-foreground outline-none hover:bg-accent-hover focus-visible:ring-2 focus-visible:ring-accent/50"
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-control text-muted outline-none hover:bg-elevated hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent/50"
               >
                 <Pencil size={13} />
               </button>
