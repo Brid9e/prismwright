@@ -67,19 +67,20 @@ export function CardIdentityDialog({ card, open, onClose }: CardIdentityDialogPr
           />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="flex items-baseline justify-between">
-            <span className="text-label text-muted">{t("field.notes")}</span>
-            <span className="text-num tabular-nums text-disabled">
+          <span className="text-label text-muted">{t("field.notes")}</span>
+          <div className="relative">
+            <textarea
+              value={notes}
+              maxLength={NOTES_MAX}
+              onChange={(e) => setNotes(e.target.value.slice(0, NOTES_MAX))}
+              rows={4}
+              className="min-h-20 w-full resize-y rounded-control border border-line-soft bg-sunken px-2 pb-5 pt-1 text-body text-foreground outline-none focus:border-accent"
+            />
+            {/* 计数贴在输入框右下角：pb-5 在文本区底部留出一行，避免文字压到计数上。 */}
+            <span className="pointer-events-none absolute bottom-1 right-2 text-num tabular-nums text-disabled">
               {notes.length}/{NOTES_MAX}
             </span>
-          </span>
-          <textarea
-            value={notes}
-            maxLength={NOTES_MAX}
-            onChange={(e) => setNotes(e.target.value.slice(0, NOTES_MAX))}
-            rows={4}
-            className="min-h-20 w-full resize-y rounded-control border border-line-soft bg-sunken px-2 py-1 text-body text-foreground outline-none focus:border-accent"
-          />
+          </div>
         </label>
         <div className="flex flex-col gap-1">
           <span className="text-label text-muted">{t("field.rarity")}</span>
