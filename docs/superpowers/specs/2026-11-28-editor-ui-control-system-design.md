@@ -57,7 +57,7 @@
 | `--color-accent` | `#742ffc` | 选中、开关、焦点环 |
 | `--color-accent-hover` | `#8f5cff` | 悬停 |
 | `--color-accent-active` | `#5e1fd6` | 按下、主按钮底 |
-| `--color-accent-soft` | `#2a1450` | 选中行底、开关开态底 |
+| `--color-accent-soft` | `#3c2668` | 选中行底、开关开态底 |
 | `--color-text-on-accent` | `#ffffff` | 强调色底上的文字 |
 | `--color-danger` | `#e66a6a` | 删除、错误 |
 | `--color-warning` | `#e0a030` | 警示 |

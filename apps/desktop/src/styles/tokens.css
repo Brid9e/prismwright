@@ -30,7 +30,7 @@
   --palette-brand-400: 143 92 255; /* #8f5cff 悬停 */
   --palette-brand-500: 116 47 252; /* #742ffc 强调 */
   --palette-brand-600: 94 31 214; /* #5e1fd6 按下 */
-  --palette-brand-900: 42 20 80; /* #2a1450 强调底色 */
+  --palette-brand-900: 60 38 104; /* #3c2668 强调底色（列表高亮） */
   --palette-brand-track: 75 58 117; /* #4b3a75 滑轨已滑过 */
   --palette-brand-ink: 255 255 255; /* #ffffff 紫底文字 */
   --palette-success: 31 191 131; /* #1fbf83 成功（保留绿色，不与品牌色混用） */
