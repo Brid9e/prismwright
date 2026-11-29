@@ -58,7 +58,7 @@
 | `--color-accent-hover` | `#8f5cff` | 悬停 |
 | `--color-accent-active` | `#5e1fd6` | 按下、主按钮底 |
 | `--color-accent-soft` | `#2a1450` | 选中行底、开关开态底 |
-| `--color-text-on-accent` | `#0e0620` | 强调色底上的文字 |
+| `--color-text-on-accent` | `#ffffff` | 强调色底上的文字 |
 | `--color-danger` | `#e66a6a` | 删除、错误 |
 | `--color-warning` | `#e0a030` | 警示 |
 | `--color-success` | `#1fbf83` | 保存成功点（保留绿色） |
@@ -136,7 +136,7 @@
 
 ### 6.2 其他控件
 
-- 按钮：28 高，圆角 5；主按钮紫底深字，次按钮透明底 + `--color-line-soft` 描边，危险按钮红字。
+- 按钮：28 高，圆角 5；主按钮紫底白字，次按钮透明底 + `--color-line-soft` 描边，危险按钮红字。
 - 分段控件：容器 28 高、圆角 5、`--color-surface-elevated` 底加 1px 描边；选中项底 `--color-surface-panel`、文字主色、轻微投影。
 - 开关：30 × 17，关闭态中性；开态 `--color-accent-soft` 底 + 白色圆钮。
 - 颜色字段：28 高；色块 15 × 15 圆角 3；右侧拾色图标。
