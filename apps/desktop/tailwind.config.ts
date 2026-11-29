@@ -75,7 +75,7 @@ export default {
         row: "32px",
         panelhead: "40px",
         topbar: "46px",
-        switch: "17px",
+        switch: "18px",
         // 卡片库缩略图（约 5:7 的卡面比例）。
         thumb: "42px",
       },
