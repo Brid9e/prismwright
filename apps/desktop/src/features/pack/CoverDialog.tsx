@@ -17,6 +17,7 @@ import { useTranslation } from "react-i18next"
 import { DEFAULT_PACK_ART_STYLE } from "@prismwright/schema"
 import { usePackStore } from "../../store/packStore"
 import { useUiStore } from "../../store/uiStore"
+import { Button } from "../../ui/Button"
 import { DialogShell } from "../../ui/Dialog"
 import { packFs } from "../../tauri/pack-fs"
 import { COVER_EXTENSIONS, coverFieldOf, isCoverOversize, type CoverKind } from "./cover"
@@ -61,13 +62,9 @@ export function CoverDialog() {
       </div>
       {/* 没有「保存」：导入成功时已经写进 pack 并进了撤销栈，这里只负责关窗。 */}
       <div className="mt-3 flex justify-end">
-        <button
-          type="button"
-          onClick={() => setCoverOpen(false)}
-          className="h-6 rounded-control bg-accent px-3 text-body text-accent-foreground hover:bg-accent-hover"
-        >
+        <Button variant="primary" onClick={() => setCoverOpen(false)}>
           {t("common:action.confirm")}
-        </button>
+        </Button>
       </div>
     </DialogShell>
   )

@@ -9,6 +9,7 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { findCard, usePackStore } from "../../store/packStore"
 import { useUiStore } from "../../store/uiStore"
+import { Button } from "../../ui/Button"
 import { DialogShell } from "../../ui/Dialog"
 import { NumberField } from "../../ui/NumberField"
 import { PropertyRow } from "../../ui/PropertyRow"
@@ -243,22 +244,12 @@ export function ExportDialog({ previews }: ExportDialogProps) {
       {!card && <p className="mt-2 px-2 text-label text-muted">{t("noCard")}</p>}
 
       <div className="mt-3 flex justify-end gap-2">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={closeExportDialog}
-          className="h-6 rounded-control border border-line-soft px-3 text-body text-foreground hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
-        >
+        <Button variant="ghost" disabled={busy} onClick={closeExportDialog}>
           {t("common:action.cancel")}
-        </button>
-        <button
-          type="button"
-          disabled={!card || !rootDir || busy}
-          onClick={() => void run()}
-          className="h-6 rounded-control bg-accent px-3 text-body text-accent-foreground hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-        >
+        </Button>
+        <Button variant="primary" disabled={!card || !rootDir || busy} onClick={() => void run()}>
           {t("export")}
-        </button>
+        </Button>
       </div>
     </DialogShell>
   )

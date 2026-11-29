@@ -31,7 +31,7 @@ export function ConfirmDialog({
   return (
     <DialogShell open={open} title={title} description={body} onClose={onCancel}>
       <div className="flex justify-end gap-2">
-        <Button autoFocus={destructive} onClick={onCancel}>
+        <Button variant="ghost" autoFocus={destructive} onClick={onCancel}>
           {cancelLabel}
         </Button>
         <Button

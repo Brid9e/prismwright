@@ -22,6 +22,7 @@ import type { Card } from "@prismwright/schema"
 import { rarityTone } from "../cards/rarity"
 import { usePackStore } from "../../store/packStore"
 import { useUiStore } from "../../store/uiStore"
+import { Button } from "../../ui/Button"
 import { DialogShell } from "../../ui/Dialog"
 import {
   appendPage,
@@ -290,13 +291,9 @@ export function AlbumDialog() {
       </div>
 
       <div className="mt-3 flex shrink-0 justify-end">
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          className="h-6 rounded-control bg-accent px-3 text-body text-accent-foreground hover:bg-accent-hover"
-        >
+        <Button variant="primary" onClick={() => setOpen(false)}>
           {t("common:action.confirm")}
-        </button>
+        </Button>
       </div>
 
       {/* 跟手的名字标签：必须挂到 body，对话框外壳带 transform，fixed 会相对它定位。 */}

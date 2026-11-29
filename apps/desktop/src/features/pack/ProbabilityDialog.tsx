@@ -13,6 +13,7 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { usePackStore } from "../../store/packStore"
 import { useUiStore } from "../../store/uiStore"
+import { Button } from "../../ui/Button"
 import { DialogShell } from "../../ui/Dialog"
 import { NumberField } from "../../ui/NumberField"
 import {
@@ -94,20 +95,12 @@ export function ProbabilityDialog() {
       ))}
 
       <div className="mt-3 flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={resolve}
-          className="h-6 rounded-control border border-line-soft px-3 text-body text-foreground hover:bg-elevated"
-        >
+        <Button variant="ghost" onClick={resolve}>
           {t("common:action.cancel")}
-        </button>
-        <button
-          type="button"
-          onClick={confirm}
-          className="h-6 rounded-control bg-accent px-3 text-body text-accent-foreground hover:bg-accent-hover"
-        >
+        </Button>
+        <Button variant="primary" onClick={confirm}>
           {t("common:action.confirm")}
-        </button>
+        </Button>
       </div>
     </DialogShell>
   )

@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next"
 import { confirmRenamePack } from "../../app/packActions"
 import { usePackStore } from "../../store/packStore"
 import { useUiStore } from "../../store/uiStore"
+import { Button } from "../../ui/Button"
 import { DialogShell } from "../../ui/Dialog"
 
 export function RenamePackDialog() {
@@ -58,21 +59,12 @@ export function RenamePackDialog() {
       />
       <p className="mt-2 text-label text-muted">{t("pack.renameHint")}</p>
       <div className="mt-3 flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={resolve}
-          className="h-6 rounded-control border border-line-soft px-3 text-body text-foreground hover:bg-elevated"
-        >
+        <Button variant="ghost" onClick={resolve}>
           {t("common:action.cancel")}
-        </button>
-        <button
-          type="button"
-          disabled={trimmed === "" || busy}
-          onClick={() => void confirm()}
-          className="h-6 rounded-control bg-accent px-3 text-body text-accent-foreground hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-        >
+        </Button>
+        <Button variant="primary" disabled={trimmed === "" || busy} onClick={() => void confirm()}>
           {t("common:action.confirm")}
-        </button>
+        </Button>
       </div>
     </DialogShell>
   )

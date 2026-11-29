@@ -9,6 +9,7 @@
  */
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { Button } from "../../ui/Button"
 import type { CoverKind } from "./cover"
 import {
   CROP_ZOOM_MAX,
@@ -160,22 +161,12 @@ export function CoverCrop({ kind, bytes, ext, width, height, onCancel, onConfirm
       <p className="text-label leading-relaxed text-muted">{t("pack.cover.cropHint")}</p>
 
       <div className="flex justify-end gap-1.5">
-        <button
-          type="button"
-          disabled={applying}
-          onClick={onCancel}
-          className="h-6 rounded-control border border-line-soft px-3 text-body text-muted hover:bg-elevated hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
-        >
+        <Button variant="ghost" disabled={applying} onClick={onCancel}>
           {t("common:action.cancel")}
-        </button>
-        <button
-          type="button"
-          disabled={applying}
-          onClick={() => void apply()}
-          className="h-6 rounded-control bg-accent px-3 text-body text-accent-foreground hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-        >
+        </Button>
+        <Button variant="primary" disabled={applying} onClick={() => void apply()}>
           {t("pack.cover.cropApply")}
-        </button>
+        </Button>
       </div>
     </div>
   )

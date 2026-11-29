@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next"
 import { usePackStore } from "../../store/packStore"
 import { useUiStore } from "../../store/uiStore"
 import { exportFs } from "../../tauri/export-fs"
+import { Button } from "../../ui/Button"
 import { DialogShell } from "../../ui/Dialog"
 import { bundleFileName, formatBytes } from "./model"
 import { runBundleExport } from "./runBundleExport"
@@ -74,22 +75,12 @@ export function BundleExportDialog() {
       {message && <p className="mt-2 break-all text-label text-muted">{message}</p>}
       {error && <p className="mt-2 break-all text-label text-danger">{error}</p>}
       <div className="mt-3 flex justify-end gap-2">
-        <button
-          type="button"
-          disabled={busy}
-          onClick={close}
-          className="h-6 rounded-control border border-line-soft px-3 text-body text-foreground hover:bg-elevated disabled:cursor-not-allowed disabled:opacity-50"
-        >
+        <Button variant="ghost" disabled={busy} onClick={close}>
           {t("common:action.cancel")}
-        </button>
-        <button
-          type="button"
-          disabled={busy || !rootDir}
-          onClick={() => void confirm()}
-          className="h-6 rounded-control bg-accent px-3 text-body text-accent-foreground hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
-        >
+        </Button>
+        <Button variant="primary" disabled={busy || !rootDir} onClick={() => void confirm()}>
           {t("export.action")}
-        </button>
+        </Button>
       </div>
     </DialogShell>
   )
