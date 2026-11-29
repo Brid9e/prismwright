@@ -68,11 +68,11 @@ describe("TitleBar（Windows）", () => {
     expect(render("windows")).not.toContain("关于")
   })
 
-  it("无系列时标题位回落为品牌锁形", () => {
+  it("无系列时标题位回落为品牌标记：只留 logo，不跟拉丁字标", () => {
     const html = render("windows")
-    // 锁形 = logo + 字标：logo 以 aria-label 报出应用名（本用例固定 zh-CN），字标是固定的拉丁字。
+    // logo 以 aria-label 报出应用名（本用例固定 zh-CN）；左上角不再写字标。
     expect(html).toContain('aria-label="棱匠"')
-    expect(html).toContain("Prismwright")
+    expect(html).not.toContain("tracking-[0.12em]")
   })
 
   // 「只能拖着标题移动」的回归：Tauri 只看命中目标自身有没有该属性，故左右两列的**留白**

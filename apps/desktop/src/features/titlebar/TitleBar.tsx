@@ -44,14 +44,6 @@ import { titlebarText } from "./titleText"
 /** 交通灯让位的宽度（CSS 像素）：macOS 三个交通灯加左侧留白的经验宽度（相对窗口左缘）。 */
 const TRAFFIC_LIGHT_GAP = 76
 
-/**
- * 无系列时标题栏显示的**品牌字标**（与 `PrismwrightLogoSmall` 并排成锁形）。
- *
- * 固定为拉丁文、任何语言下都不变，故不进 i18n——要翻译的是应用名（`common:app.name`），
- * 字标不是。
- */
-const APP_BRAND = "Prismwright"
-
 /** 标题栏形态。`minimal` 专供起始屏：透明的拖拽条上只留设置图标。 */
 export type TitleBarVariant = "full" | "minimal"
 
@@ -175,19 +167,12 @@ export function TitleBar({
           <>
             {/* 交通灯让位放在左列内部而不是整条栅格上：加在栅格上会把中列标题整体右推。 */}
             {gap && <div data-tauri-drag-region className="shrink-0" style={{ width: TRAFFIC_LIGHT_GAP }} />}
-            {/* 品牌锁形：logo + 拉丁字标。logo 的 aria-label 已报出应用名，字标随 aria-hidden，
-                免得读屏念两遍。字标尾部的负 margin 抵消 tracking 留在末字之后的空隙。 */}
+            {/* 品牌标记：左上角只放 logo，不再跟拉丁字标（应用名由 aria-label 报出）。 */}
             <PrismwrightLogoSmall
               className="h-4 w-auto shrink-0 text-foreground"
               role="img"
               aria-label={tc("app.name")}
             />
-            <span
-              aria-hidden="true"
-              className="-mr-[0.12em] shrink-0 font-display text-title tracking-[0.12em] text-foreground"
-            >
-              {APP_BRAND}
-            </span>
             {platform === "windows" && <MenuBar />}
           </>
         )}
