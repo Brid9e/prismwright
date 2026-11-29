@@ -12,15 +12,21 @@ import { Panel as ResizePanel, PanelGroup, PanelResizeHandle } from "react-resiz
 import { layoutSizes, type LayoutMode } from "../app/layoutMode"
 
 /**
- * 可拖拽的分隔条：8px 留白（与面板间距一致），悬浮/拖拽时中部亮起一条绿线。
+ * 可拖拽的分隔条：8px 留白（与面板间距一致），悬浮/拖拽时亮起一条绿线。
  *
- * 不用 1px 实线：左右栏是浮层，中间那 8px 应该像「空气」而不是分割线；只有鼠标靠近时
- * 才提示这里可以拖。
+ * 绿线贴着**面板边框**而不是悬在留白正中：左右两栏是带描边的浮层，用户眼里的「分割线」
+ * 是那条边框，线落在正中会看起来浮空、没贴住。`side` 指明相邻面板在哪一边。
+ *
+ * 不用 1px 实线：8px 留白本身像「空气」，只有鼠标靠近时才提示这里可以拖。
+ * `z-10` 让线画在后面板投影之上，否则会被相邻面板的 shadow 压暗。
  */
-function Handle() {
+function Handle({ side }: { side: "start" | "end" }) {
   return (
-    <PanelResizeHandle className="group relative flex w-2 items-center justify-center transition-colors">
-      {/* 用 flex 居中而不是 left-1/2 + translate：避免亚像素四舍五入把线推到分隔条一侧。 */}
+    <PanelResizeHandle
+      className={`group relative z-10 flex w-2 items-center transition-colors ${
+        side === "start" ? "justify-start" : "justify-end"
+      }`}
+    >
       <span className="h-full w-0.5 rounded-full bg-transparent transition-colors group-data-[resize-handle-state=hover]:bg-accent/50 group-data-[resize-handle-state=drag]:bg-accent" />
     </PanelResizeHandle>
   )
@@ -115,12 +121,12 @@ export function Splitter({
           {left}
         </div>
       </ResizePanel>
-      <Handle />
+      <Handle side="start" />
       {/* 中栏不铺底色：舞台直接落在应用底色上，四周的浮层是左右栏与顶栏。 */}
       <ResizePanel id="center" order={2} minSize={30} className="min-w-0">
         {center}
       </ResizePanel>
-      <Handle />
+      <Handle side="end" />
       <ResizePanel
         ref={rightRef}
         id="right"

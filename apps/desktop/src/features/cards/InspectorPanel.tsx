@@ -241,7 +241,8 @@ export function InspectorPanel() {
           <ResizePanel id="inspector" order={1} defaultSize={66} minSize={30} className="min-h-0">
             <ScrollArea className="h-full">{body}</ScrollArea>
           </ResizePanel>
-          <PanelResizeHandle className="group relative flex h-2 w-full items-center justify-center transition-colors">
+          {/* 绿线贴住图层面板的 border-t（用户眼里的分割线），而不是悬在 8px 留白正中。 */}
+          <PanelResizeHandle className="group relative z-10 flex h-2 w-full items-end justify-center transition-colors">
             <span className="h-0.5 w-full rounded-full bg-transparent transition-colors group-data-[resize-handle-state=hover]:bg-accent/50 group-data-[resize-handle-state=drag]:bg-accent" />
           </PanelResizeHandle>
           <ResizePanel
