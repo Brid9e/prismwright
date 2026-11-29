@@ -71,7 +71,7 @@ describe("TitleBar（Windows）", () => {
   it("无系列时标题位回落为品牌标记：只留 logo，不跟拉丁字标", () => {
     const html = render("windows")
     // logo 以 aria-label 报出应用名（本用例固定 zh-CN）；左上角不再写字标。
-    expect(html).toContain('aria-label="棱匠"')
+    expect(html).toContain('aria-label="Prismwright"')
     expect(html).not.toContain("tracking-[0.12em]")
   })
 

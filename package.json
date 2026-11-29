@@ -2,7 +2,7 @@
   "name": "prismwright",
   "private": true,
   "version": "0.2.0",
-  "description": "Prismwright（棱匠）— 本地优先的开源卡牌系列编辑器",
+  "description": "Prismwright — 本地优先的开源卡牌系列编辑器",
   "license": "MIT",
   "repository": { "type": "git", "url": "https://github.com/Brid9e/prismwright.git" },
   "homepage": "https://github.com/Brid9e/prismwright",
