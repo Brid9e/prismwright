@@ -53,7 +53,7 @@ function Row({
       }}
       className={`group relative flex min-h-row items-center gap-2 rounded-control px-2 py-1 text-body ${
         node.selected
-          ? "bg-accent-soft text-foreground before:absolute before:inset-y-1.5 before:left-0 before:w-0.5 before:rounded-full before:bg-accent"
+          ? "bg-selection text-foreground"
           : "text-muted hover:bg-elevated"
       }`}
     >

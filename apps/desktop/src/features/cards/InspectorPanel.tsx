@@ -194,7 +194,7 @@ export function InspectorPanel() {
                       <DropdownMenu.Item
                         key={rarity}
                         onSelect={() => updateCard(card.id, { rarity })}
-                        className="flex cursor-default items-center gap-2 px-2 py-1 outline-none data-[highlighted]:bg-accent-soft"
+                        className="flex cursor-default items-center gap-2 px-2 py-1 outline-none data-[highlighted]:bg-elevated"
                       >
                         <Tag tone={rarity}>{tc(`rarity.${rarity}`)}</Tag>
                         {rarity === card.rarity && <Check size={12} className="ml-auto text-accent" />}

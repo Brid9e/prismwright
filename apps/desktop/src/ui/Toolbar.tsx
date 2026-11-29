@@ -40,7 +40,7 @@ export function ToolbarButton({
           size === "sm" ? "h-6 w-6" : "h-7 w-7"
         } ${
           active
-            ? "bg-accent-soft text-accent"
+            ? "bg-selection text-foreground"
             : "text-muted hover:bg-elevated hover:text-foreground"
         } disabled:text-disabled disabled:hover:bg-transparent`}
       >

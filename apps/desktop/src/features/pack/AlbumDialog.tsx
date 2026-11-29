@@ -234,7 +234,7 @@ export function AlbumDialog() {
                         <div
                           className={`flex h-full items-center justify-center rounded-control border border-dashed text-num ${
                             hovered
-                              ? "border-accent bg-accent-soft/40 text-accent"
+                              ? "border-accent bg-selection text-foreground"
                               : "border-line-soft text-disabled"
                           }`}
                           title={t("album.emptySlot")}

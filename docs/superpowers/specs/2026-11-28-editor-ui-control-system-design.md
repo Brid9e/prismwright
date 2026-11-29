@@ -48,7 +48,8 @@
 | `--color-surface-elevated` | `#1c1c1c` | 行悬停、选中底、分段控件底 |
 | `--color-surface-sunken` | `#101010` | 输入框、数字框、下拉底 |
 | `--color-track` | `#222222` | 滑轨未滑过部分 |
-| `--color-track-fill` | `#4b3a75` | 滑轨已滑过部分 |
+| `--color-selection` | `#262626` | 列表 / 工具栏 / 侧栏的选中底（中性灰） |
+| `--color-track-fill` | `#4a4a4a` | 滑轨已滑过部分（中性灰） |
 | `--color-line` | `#2b2b2b` | 分隔线、面板内分区线 |
 | `--color-line-soft` | `#232323` | 控件描边 |
 | `--color-text` | `#f1efeb` | 主文字 |
@@ -123,12 +124,12 @@
 | 聚焦 | 1px `--color-accent` 描边 + 外 2px `ring-accent/25`；键盘可见，鼠标点击不常驻 |
 | 按下 | 底 `--color-accent-soft`，文字 `--color-accent` |
 | 禁用 | 40% 不透明度，`cursor-not-allowed` |
-| 选中 | 紫色描边 + 深紫底 + 紫色文字 |
+| 选中 | `--color-selection` 灰底 + 主文字；紫色只留给主按钮与焦点环 |
 
 ### 6.1 滑杆（重点）
 
 - 轨道：高 24、圆角 5、底 `--color-track`、描边 `--color-line-soft`、内阴影 `inset 0 1px 2px rgb(0 0 0 / .35)`。
-- 已滑过部分：同高、同圆角，实心 `--color-track-fill`。**必须与未滑过部分明显区分**。
+- 已滑过部分：同高、同圆角，实心中性灰 `--color-track-fill`。**必须与未滑过部分明显区分**。
 - 手柄：8 × 16、圆角 3、近白 `#f4f1eb`，投影 `0 1px 4px rgb(0 0 0 / .45)`；聚焦时加 2px 紫色环。
 - 数字框：43 × 24、圆角 5、等宽 10–11px、右对齐；与轨道同高、同圆角。
 - 一行布局：标签（左）— 轨道（撑满）— 数字框（右）— 可选复位图标。
@@ -142,7 +143,7 @@
 - 颜色字段：28 高；色块 15 × 15 圆角 3；右侧拾色图标。
 - 下拉：28 高，圆角 5，右侧 chevron；菜单面板圆角 8、`--color-surface-panel`、投影。
 - 分区卡：圆角 8、1px `--color-line` 描边、`--color-surface-elevated/40` 底；标题行 32 高，可折叠。
-- 树行：高 30、圆角 5；选中态左侧 2px 紫条 + `--color-accent-soft` 底。
+- 树行：高 30、圆角 5；选中态 `--color-selection` 中性灰底 + 主文字。
 - 标签（稀有度）：圆角 3、9px、色底 15% 透明。
 
 ## 7. 布局与信息架构

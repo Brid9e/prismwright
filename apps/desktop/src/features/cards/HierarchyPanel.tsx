@@ -56,7 +56,7 @@ export function HierarchyPanel({ compact = false }: HierarchyPanelProps) {
             }}
             className={`shrink-0 rounded-chip p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
               card.id === selectedCardId
-                ? "bg-accent-soft ring-1 ring-accent"
+                ? "bg-selection ring-1 ring-line"
                 : "hover:bg-elevated"
             }`}
           >

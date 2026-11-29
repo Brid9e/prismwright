@@ -38,7 +38,7 @@ const CONTENT_CLASS = `z-50 ${MENU_CONTENT_CLASS}`
 const ITEM_CLASS = MENU_ITEM_CLASS
 
 /** 展开的子菜单：父项跟着保持高亮，跟原生一致。 */
-const SUBTRIGGER_CLASS = `${ITEM_CLASS} data-[state=open]:bg-accent-soft`
+const SUBTRIGGER_CLASS = `${ITEM_CLASS} data-[state=open]:bg-elevated`
 
 /**
  * 勾选项左侧的留白槽：原生菜单在左边留一栏放勾，**没勾的项也占着**，同一个菜单里的文字

@@ -300,7 +300,7 @@ export default function App() {
           // 全局宿主接管）。所以监听挂在这一层而不是最外层。
           <div className="flex min-h-0 flex-1 flex-col gap-2 px-2 pb-2 pt-2" onContextMenu={handleEditorContextMenu}>
             {editingDefaultBack && (
-              <div className="flex h-8 shrink-0 items-center gap-2 rounded-control border border-line-soft bg-accent-soft/40 px-3 text-body text-foreground">
+              <div className="flex h-8 shrink-0 items-center gap-2 rounded-control border border-line-soft bg-elevated/60 px-3 text-body text-foreground">
                 <span className="min-w-0 flex-1 truncate">{t("defaultBack.banner")}</span>
                 <button
                   type="button"

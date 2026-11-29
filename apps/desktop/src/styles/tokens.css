@@ -17,6 +17,7 @@
   --palette-neutral-950: 16 16 16; /* #101010 控件底 */
   --palette-neutral-900: 21 21 21; /* #151515 面板 */
   --palette-neutral-850: 28 28 28; /* #1c1c1c 悬停 / 分段底 */
+  --palette-neutral-825: 38 38 38; /* #262626 选中行底 */
   --palette-neutral-800: 34 34 34; /* #222222 滑轨 */
   --palette-neutral-750: 35 35 35; /* #232323 控件描边 */
   --palette-neutral-700: 43 43 43; /* #2b2b2b 分隔线 */
@@ -31,7 +32,7 @@
   --palette-brand-500: 116 47 252; /* #742ffc 强调 */
   --palette-brand-600: 94 31 214; /* #5e1fd6 按下 */
   --palette-brand-900: 60 38 104; /* #3c2668 强调底色（列表高亮） */
-  --palette-brand-track: 75 58 117; /* #4b3a75 滑轨已滑过 */
+  --palette-track-fill: 74 74 74; /* #4a4a4a 滑轨已滑过 */
   --palette-brand-ink: 255 255 255; /* #ffffff 紫底文字 */
   --palette-success: 31 191 131; /* #1fbf83 成功（保留绿色，不与品牌色混用） */
 
@@ -49,6 +50,8 @@
   --color-surface-panel: var(--palette-neutral-900);
   --color-surface-elevated: var(--palette-neutral-850);
   --color-surface-sunken: var(--palette-neutral-950);
+  /* 选中行 / 列表高亮：中性灰，不抢品牌色。 */
+  --color-selection: var(--palette-neutral-825);
 
   /* 描边：line 用于分隔线，line-soft 用于控件外框，border 是 line 的旧别名。 */
   --color-line: var(--palette-neutral-700);
@@ -58,7 +61,7 @@
   --color-border-strong: var(--palette-neutral-1000);
 
   --color-track: var(--palette-neutral-800);
-  --color-track-fill: var(--palette-brand-track);
+  --color-track-fill: var(--palette-track-fill);
 
   --color-text: var(--palette-neutral-100);
   --color-text-muted: var(--palette-neutral-400);

@@ -73,7 +73,7 @@ export function SettingsView() {
                 onClick={() => setCategory(id)}
                 className={`w-full rounded-control px-2 py-1.5 text-left text-title ${
                   category === id
-                    ? "bg-accent-soft text-foreground"
+                    ? "bg-selection text-foreground"
                     : "text-muted hover:bg-elevated hover:text-foreground"
                 }`}
               >

@@ -598,7 +598,7 @@ export function PreviewPanel() {
                   <button
                     type="button"
                     onClick={() => void commitErase()}
-                    className="h-6 shrink-0 rounded-control bg-accent-soft px-2 text-label text-accent hover:bg-accent-soft/70"
+                    className="h-6 shrink-0 rounded-control bg-accent px-2 text-label text-accent-foreground hover:bg-accent-hover"
                   >
                     {tEffect("maskErase.done")}
                   </button>

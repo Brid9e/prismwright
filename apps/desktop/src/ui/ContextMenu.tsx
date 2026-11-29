@@ -179,7 +179,7 @@ export function ContextMenuHost() {
             onMouseEnter={() => setActive(index)}
             onClick={() => activate(item)}
             className={`${MENU_ITEM_CLASS} ${
-              index === active ? "bg-accent-soft" : ""
+              index === active ? "bg-elevated" : ""
             } ${item.danger ? "text-danger" : ""} disabled:text-disabled`}
           >
             <span className="min-w-0 flex-1 truncate">{item.label}</span>

@@ -76,7 +76,7 @@ export function CardTree({ section, query }: CardTreeProps) {
           aria-pressed={previewSide === "back"}
           className={`flex w-full items-center gap-2 rounded-control px-2 py-3 text-left text-body ${
             previewSide === "back"
-              ? "bg-accent-soft text-foreground"
+              ? "bg-selection text-foreground"
               : "text-muted hover:bg-elevated"
           }`}
         >

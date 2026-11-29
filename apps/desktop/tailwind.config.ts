@@ -33,6 +33,7 @@ export default {
         panel: token("--color-surface-panel"),
         elevated: token("--color-surface-elevated"),
         sunken: token("--color-surface-sunken"),
+        selection: token("--color-selection"),
         track: {
           DEFAULT: token("--color-track"),
           fill: token("--color-track-fill"),

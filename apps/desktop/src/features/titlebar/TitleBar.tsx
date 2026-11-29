@@ -224,26 +224,26 @@ export function TitleBar({
                 >
                   <DropdownMenu.Item
                     onSelect={() => dispatch("file.export.png")}
-                    className="flex cursor-default items-center px-2 py-1 text-body text-foreground outline-none data-[highlighted]:bg-accent-soft"
+                    className="flex cursor-default items-center px-2 py-1 text-body text-foreground outline-none data-[highlighted]:bg-elevated"
                   >
                     {tc("menu.exportPng")}
                   </DropdownMenu.Item>
                   <DropdownMenu.Item
                     onSelect={() => dispatch("file.export.gif")}
-                    className="flex cursor-default items-center px-2 py-1 text-body text-foreground outline-none data-[highlighted]:bg-accent-soft"
+                    className="flex cursor-default items-center px-2 py-1 text-body text-foreground outline-none data-[highlighted]:bg-elevated"
                   >
                     {tc("menu.exportGif")}
                   </DropdownMenu.Item>
                   <DropdownMenu.Item
                     onSelect={() => dispatch("file.export.webm")}
-                    className="flex cursor-default items-center px-2 py-1 text-body text-foreground outline-none data-[highlighted]:bg-accent-soft"
+                    className="flex cursor-default items-center px-2 py-1 text-body text-foreground outline-none data-[highlighted]:bg-elevated"
                   >
                     {tc("menu.exportWebm")}
                   </DropdownMenu.Item>
                   <DropdownMenu.Separator className="my-1 h-px bg-line" />
                   <DropdownMenu.Item
                     onSelect={() => dispatch("file.export.series")}
-                    className="flex cursor-default items-center px-2 py-1 text-body text-foreground outline-none data-[highlighted]:bg-accent-soft"
+                    className="flex cursor-default items-center px-2 py-1 text-body text-foreground outline-none data-[highlighted]:bg-elevated"
                   >
                     {tc("menu.exportSeries")}
                   </DropdownMenu.Item>

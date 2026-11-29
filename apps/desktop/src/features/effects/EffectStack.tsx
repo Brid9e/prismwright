@@ -345,7 +345,7 @@ function AddEffectMenu({
                 key={kind}
                 disabled={!available}
                 onSelect={() => onAdd(kind)}
-                className="flex cursor-default items-center gap-2 px-2 py-1 text-body text-foreground outline-none data-[highlighted]:bg-accent-soft data-[disabled]:text-disabled"
+                className="flex cursor-default items-center gap-2 px-2 py-1 text-body text-foreground outline-none data-[highlighted]:bg-elevated data-[disabled]:text-disabled"
               >
                 <span className="truncate">{t(EFFECT_REGISTRY[kind].labelKey)}</span>
                 {/* 满槽位时在右侧标注原因，避免「点了没反应」的困惑。 */}
