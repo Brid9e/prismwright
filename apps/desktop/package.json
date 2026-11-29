@@ -1,7 +1,7 @@
 {
   "name": "@prismwright/desktop",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Prismwright（棱匠）桌面编辑器",
   "repository": {
     "type": "git",
