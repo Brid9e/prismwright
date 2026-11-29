@@ -13,6 +13,9 @@ import { DialogShell } from "../../ui/Dialog"
 import { Select } from "../../ui/Select"
 import { RARITIES } from "./rarities"
 
+/** 备注字数上限：身份弹框里说明这张卡是什么、给谁看，两百字足够。 */
+const NOTES_MAX = 200
+
 export interface CardIdentityDialogProps {
   card: Card
   open: boolean
@@ -31,13 +34,14 @@ export function CardIdentityDialog({ card, open, onClose }: CardIdentityDialogPr
   useEffect(() => {
     if (!open) return
     setName(card.name)
-    setNotes(card.notes)
+    // 旧数据可能超限：进入编辑时先截到上限，避免计数器显示越界。
+    setNotes(card.notes.slice(0, NOTES_MAX))
     setRarity(card.rarity)
   }, [open, card.id, card.name, card.notes, card.rarity])
 
   function save() {
     if (name !== card.name || notes !== card.notes || rarity !== card.rarity) {
-      updateCard(card.id, { name, notes, rarity })
+      updateCard(card.id, { name, notes: notes.slice(0, NOTES_MAX), rarity })
     }
     onClose()
   }
@@ -63,10 +67,16 @@ export function CardIdentityDialog({ card, open, onClose }: CardIdentityDialogPr
           />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="text-label text-muted">{t("field.notes")}</span>
+          <span className="flex items-baseline justify-between">
+            <span className="text-label text-muted">{t("field.notes")}</span>
+            <span className="text-num tabular-nums text-disabled">
+              {notes.length}/{NOTES_MAX}
+            </span>
+          </span>
           <textarea
             value={notes}
-            onChange={(e) => setNotes(e.target.value)}
+            maxLength={NOTES_MAX}
+            onChange={(e) => setNotes(e.target.value.slice(0, NOTES_MAX))}
             rows={4}
             className="min-h-20 w-full resize-y rounded-control border border-line-soft bg-sunken px-2 py-1 text-body text-foreground outline-none focus:border-accent"
           />
