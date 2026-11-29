@@ -8,6 +8,7 @@
  * 回落默认）。因此它只声明 i18n 名字键，不声明 token。
  */
 import githubDarkRaw from "./builtin/github-dark.json"
+import lightRaw from "./builtin/light.json"
 import { parseTheme } from "./schema"
 import type { Theme } from "./types"
 
@@ -27,12 +28,13 @@ function fromJson(raw: unknown, id: string): Theme {
   }
 }
 
-/** 内置主题列表：默认（空覆盖）+ GitHub 深色。 */
+/** 内置主题列表：默认（空覆盖 = 深色）+ 浅色 + GitHub 深色。 */
 export const BUILTIN_THEMES: readonly Theme[] = [
   {
     meta: { id: DEFAULT_THEME_ID, name: "", source: "builtin", nameKey: DEFAULT_THEME_NAME_KEY },
     tokens: {},
   },
+  fromJson(lightRaw, "light"),
   fromJson(githubDarkRaw, "github-dark"),
 ]
 

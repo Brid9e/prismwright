@@ -10,9 +10,12 @@ import { describe, it, expect } from "vitest"
 import { readFileSync } from "node:fs"
 
 const css = readFileSync(new URL("../tokens.css", import.meta.url), "utf8")
-const githubDark = JSON.parse(
-  readFileSync(new URL("../../themes/builtin/github-dark.json", import.meta.url), "utf8"),
-) as { colors: Record<string, string> }
+const builtinThemes = ["github-dark", "light"].map((id) => ({
+  id,
+  theme: JSON.parse(
+    readFileSync(new URL(`../../themes/builtin/${id}.json`, import.meta.url), "utf8"),
+  ) as { colors: Record<string, string> },
+}))
 
 /** 组件与主题共同依赖的语义 token；少一个都会让某类控件静默失色。 */
 const REQUIRED = [
@@ -62,9 +65,25 @@ describe("tokens.css", () => {
 })
 
 describe("内置主题", () => {
-  it("github-dark 只覆盖已定义的语义 token", () => {
+  it("内置主题只覆盖已定义的语义 token", () => {
     const declared = declaredColorKeys(css)
-    const unknown = Object.keys(githubDark.colors).filter((key) => !declared.has(key))
-    expect(unknown).toEqual([])
+    for (const { id, theme } of builtinThemes) {
+      const unknown = Object.keys(theme.colors).filter((key) => !declared.has(key))
+      expect(unknown, id).toEqual([])
+    }
+  })
+
+  it("浅色主题覆盖了全部表面与文字色：漏一个就会回落成深色", () => {
+    const light = builtinThemes.find((t) => t.id === "light")!.theme.colors
+    const required = [
+      "--color-surface-app",
+      "--color-surface-panel",
+      "--color-surface-elevated",
+      "--color-surface-sunken",
+      "--color-text",
+      "--color-text-muted",
+      "--color-line",
+    ]
+    expect(required.filter((key) => !(key in light))).toEqual([])
   })
 })
