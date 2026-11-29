@@ -77,7 +77,7 @@ export function CardIdentityDialog({ card, open, onClose }: CardIdentityDialogPr
               className="min-h-20 w-full resize-y rounded-control border border-line-soft bg-sunken px-2 pb-5 pt-1 text-body text-foreground outline-none focus:border-accent"
             />
             {/* 计数贴在输入框右下角：pb-5 在文本区底部留出一行，避免文字压到计数上。 */}
-            <span className="pointer-events-none absolute bottom-1 right-2 text-num tabular-nums text-disabled">
+            <span className="pointer-events-none absolute bottom-2 right-2 text-num tabular-nums text-disabled">
               {notes.length}/{NOTES_MAX}
             </span>
           </div>
