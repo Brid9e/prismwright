@@ -21,7 +21,7 @@
 3. 新的工作区结构：顶部工具条 + 左卡片库 + 中舞台 + 右检查器；舞台直铺背景，无状态栏。
 4. 三种布局模式（工作室 / 专注 / 紧凑），可切换并记忆。
 5. 检查器按「设计 / 图层 / 效果 / 导出」分页签，减少滚动查找。
-6. 视觉方向：纯色、无装饰渐变、绿色为唯一强调色、厚圆角矩形滑轨。
+6. 视觉方向：纯色、无装饰渐变、品牌紫为唯一强调色、厚圆角矩形滑轨。
 
 ## 3. 非目标
 
@@ -48,20 +48,20 @@
 | `--color-surface-elevated` | `#1c1c1c` | 行悬停、选中底、分段控件底 |
 | `--color-surface-sunken` | `#101010` | 输入框、数字框、下拉底 |
 | `--color-track` | `#222222` | 滑轨未滑过部分 |
-| `--color-track-fill` | `#2f6b55` | 滑轨已滑过部分 |
+| `--color-track-fill` | `#4b3a75` | 滑轨已滑过部分 |
 | `--color-line` | `#2b2b2b` | 分隔线、面板内分区线 |
 | `--color-line-soft` | `#232323` | 控件描边 |
 | `--color-text` | `#f1efeb` | 主文字 |
 | `--color-text-muted` | `#949494` | 标签、次级文字 |
 | `--color-text-disabled` | `#6d6d6d` | 禁用、占位 |
-| `--color-accent` | `#1fbf83` | 选中、开关、焦点环 |
-| `--color-accent-hover` | `#35d79a` | 悬停 |
-| `--color-accent-active` | `#0fa968` | 按下、主按钮底 |
-| `--color-accent-soft` | `#113a2b` | 选中行底、开关开态底 |
-| `--color-text-on-accent` | `#08140f` | 绿色底上的文字 |
+| `--color-accent` | `#742ffc` | 选中、开关、焦点环 |
+| `--color-accent-hover` | `#8f5cff` | 悬停 |
+| `--color-accent-active` | `#5e1fd6` | 按下、主按钮底 |
+| `--color-accent-soft` | `#2a1450` | 选中行底、开关开态底 |
+| `--color-text-on-accent` | `#0e0620` | 强调色底上的文字 |
 | `--color-danger` | `#e66a6a` | 删除、错误 |
 | `--color-warning` | `#e0a030` | 警示 |
-| `--color-success` | `#1fbf83` | 保存成功点 |
+| `--color-success` | `#1fbf83` | 保存成功点（保留绿色） |
 | `--color-scrim` | `#000000` | 遮罩 |
 
 稀有度五色保持与小程序一致，不改。
@@ -123,26 +123,26 @@
 | 聚焦 | 1px `--color-accent` 描边 + 外 2px `ring-accent/25`；键盘可见，鼠标点击不常驻 |
 | 按下 | 底 `--color-accent-soft`，文字 `--color-accent` |
 | 禁用 | 40% 不透明度，`cursor-not-allowed` |
-| 选中 | 绿色描边 + 深绿底 + 绿色文字 |
+| 选中 | 紫色描边 + 深紫底 + 紫色文字 |
 
 ### 6.1 滑杆（重点）
 
 - 轨道：高 24、圆角 5、底 `--color-track`、描边 `--color-line-soft`、内阴影 `inset 0 1px 2px rgb(0 0 0 / .35)`。
 - 已滑过部分：同高、同圆角，实心 `--color-track-fill`。**必须与未滑过部分明显区分**。
-- 手柄：8 × 16、圆角 3、近白 `#f4f1eb`，投影 `0 1px 4px rgb(0 0 0 / .45)`；聚焦时加 2px 绿色环。
+- 手柄：8 × 16、圆角 3、近白 `#f4f1eb`，投影 `0 1px 4px rgb(0 0 0 / .45)`；聚焦时加 2px 紫色环。
 - 数字框：43 × 24、圆角 5、等宽 10–11px、右对齐；与轨道同高、同圆角。
 - 一行布局：标签（左）— 轨道（撑满）— 数字框（右）— 可选复位图标。
 - 拖动期间持续 `onChange`；`onCommit` 语义不变。
 
 ### 6.2 其他控件
 
-- 按钮：28 高，圆角 5；主按钮绿底深字，次按钮透明底 + `--color-line-soft` 描边，危险按钮红字。
+- 按钮：28 高，圆角 5；主按钮紫底深字，次按钮透明底 + `--color-line-soft` 描边，危险按钮红字。
 - 分段控件：容器 28 高、圆角 5、`--color-surface-elevated` 底加 1px 描边；选中项底 `--color-surface-panel`、文字主色、轻微投影。
 - 开关：30 × 17，关闭态中性；开态 `--color-accent-soft` 底 + 白色圆钮。
 - 颜色字段：28 高；色块 15 × 15 圆角 3；右侧拾色图标。
 - 下拉：28 高，圆角 5，右侧 chevron；菜单面板圆角 8、`--color-surface-panel`、投影。
 - 分区卡：圆角 8、1px `--color-line` 描边、`--color-surface-elevated/40` 底；标题行 32 高，可折叠。
-- 树行：高 30、圆角 5；选中态左侧 2px 绿条 + `--color-accent-soft` 底。
+- 树行：高 30、圆角 5；选中态左侧 2px 紫条 + `--color-accent-soft` 底。
 - 标签（稀有度）：圆角 3、9px、色底 15% 透明。
 
 ## 7. 布局与信息架构

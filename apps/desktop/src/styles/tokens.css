@@ -9,7 +9,7 @@
  * 内联写入 documentElement（见 src/themes/apply.ts），未覆盖的 token 回落到这里的 :root。
  *
  * 色板规则（见 docs/superpowers/specs/2026-11-28-editor-ui-control-system-design.md）：
- * 界面只用中性灰 + 一个绿色强调色；界面不铺渐变；稀有度识别色与小程序保持一致。
+ * 界面只用中性灰 + 一个紫色强调色（品牌紫取自应用图标底色）；界面不铺渐变；稀有度识别色与小程序保持一致。
  */
 :root {
   /* ── 原始色板（仅内部引用，组件不得直接用） ───────────────── */
@@ -26,12 +26,14 @@
   --palette-neutral-100: 241 239 235; /* #f1efeb 主文字 */
   --palette-neutral-50: 244 241 235; /* #f4f1eb 滑杆手柄 */
 
-  --palette-green-400: 53 215 154; /* #35d79a 悬停 */
-  --palette-green-500: 31 191 131; /* #1fbf83 强调 */
-  --palette-green-600: 15 169 104; /* #0fa968 按下 */
-  --palette-green-900: 17 58 43; /* #113a2b 强调底色 */
-  --palette-green-track: 47 107 85; /* #2f6b55 滑轨已滑过 */
-  --palette-green-ink: 8 20 15; /* #08140f 绿底文字 */
+  /* 品牌紫取自应用图标底色（#742ffc）。 */
+  --palette-brand-400: 143 92 255; /* #8f5cff 悬停 */
+  --palette-brand-500: 116 47 252; /* #742ffc 强调 */
+  --palette-brand-600: 94 31 214; /* #5e1fd6 按下 */
+  --palette-brand-900: 42 20 80; /* #2a1450 强调底色 */
+  --palette-brand-track: 75 58 117; /* #4b3a75 滑轨已滑过 */
+  --palette-brand-ink: 14 6 32; /* #0e0620 紫底文字 */
+  --palette-success: 31 191 131; /* #1fbf83 成功（保留绿色，不与品牌色混用） */
 
   --palette-warning: 224 160 48; /* #e0a030 */
   --palette-danger: 230 106 106; /* #e66a6a */
@@ -56,20 +58,20 @@
   --color-border-strong: var(--palette-neutral-1000);
 
   --color-track: var(--palette-neutral-800);
-  --color-track-fill: var(--palette-green-track);
+  --color-track-fill: var(--palette-brand-track);
 
   --color-text: var(--palette-neutral-100);
   --color-text-muted: var(--palette-neutral-400);
   --color-text-disabled: var(--palette-neutral-500);
-  --color-text-on-accent: var(--palette-green-ink);
+  --color-text-on-accent: var(--palette-brand-ink);
 
-  --color-accent: var(--palette-green-500);
-  --color-accent-hover: var(--palette-green-400);
-  --color-accent-active: var(--palette-green-600);
-  --color-accent-soft: var(--palette-green-900);
-  --color-focus: var(--palette-green-500);
+  --color-accent: var(--palette-brand-500);
+  --color-accent-hover: var(--palette-brand-400);
+  --color-accent-active: var(--palette-brand-600);
+  --color-accent-soft: var(--palette-brand-900);
+  --color-focus: var(--palette-brand-500);
 
-  --color-success: var(--palette-green-500);
+  --color-success: var(--palette-success);
   --color-warning: var(--palette-warning);
   --color-danger: var(--palette-danger);
 

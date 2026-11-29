@@ -20,7 +20,7 @@ export function StartScreen() {
       <div className="select-none">
         {/* aria-label 取本地化的应用名（SVG 文件本身不带 aria-label）。 */}
         <PrismwrightLogo
-          className="h-16 w-auto"
+          className="h-16 w-auto text-foreground"
           role="img"
           aria-label={tc("app.name")}
         />

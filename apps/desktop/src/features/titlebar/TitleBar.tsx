@@ -178,7 +178,7 @@ export function TitleBar({
             {/* 品牌锁形：logo + 拉丁字标。logo 的 aria-label 已报出应用名，字标随 aria-hidden，
                 免得读屏念两遍。字标尾部的负 margin 抵消 tracking 留在末字之后的空隙。 */}
             <PrismwrightLogoSmall
-              className="h-4 w-auto shrink-0"
+              className="h-4 w-auto shrink-0 text-foreground"
               role="img"
               aria-label={tc("app.name")}
             />

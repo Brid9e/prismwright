@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/brand/logo.svg" width="128" alt="Prismwright logo">
+</p>
+
 # Prismwright Editor
 
 Prismwright（棱匠）是一款本地优先的开源卡牌系列编辑器：导入卡面素材、在 3D 预览里组合
