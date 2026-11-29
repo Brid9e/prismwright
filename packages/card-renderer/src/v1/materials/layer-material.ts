@@ -1,7 +1,7 @@
 /**
  * 组装全息图层 ShaderMaterial（含混合模式与祖先蒙版软裁切）。
  */
-import { Color, DoubleSide, ShaderMaterial, Vector2, Vector3, Vector4, type Texture } from "three"
+import { type Color, DoubleSide, ShaderMaterial, Vector2, Vector3, Vector4, type Texture } from "three"
 import {
   alphaOf,
   MAX_NEST_DEPTH,
@@ -13,6 +13,7 @@ import {
   type Layer,
   type MaskImageParams,
 } from "@prismwright/schema"
+import { colorFromHex } from "../color"
 import { fitSpan, frontUvTransform } from "../front-uv"
 import { maskUvParams } from "../mask-uv"
 import { textureAspect } from "../texture-aspect"
@@ -251,7 +252,7 @@ export function createLayerMaterial(p: LayerMaterialParams): ShaderMaterial {
     uAncestorRotation.push(maskUv.rotation)
     // 颜色源：来源开关与拾取色（未使用槽位取图片源 + 默认灰，hasMask=0 时不参与计算）。
     uAncestorSource.push(imageMask?.source === "color" ? 1 : 0)
-    uAncestorColor.push(new Color(imageMask?.color ?? "#808080"))
+    uAncestorColor.push(colorFromHex(imageMask?.color ?? "#808080"))
     uAncestorEraseMap.push(a?.erase ?? p.maskPlaceholder)
     uAncestorHasErase.push(a?.erase ? 1 : 0)
     const glossMasks = a?.glossMasks ?? []
@@ -282,9 +283,9 @@ export function createLayerMaterial(p: LayerMaterialParams): ShaderMaterial {
       uHasLayerErase: { value: p.layerErase ? 1 : 0 },
       uErasePreview: { value: p.erasePreview ? 1 : 0 },
       uMaskSource: { value: imageMask?.source === "color" ? 1 : 0 },
-      uMaskColor: { value: new Color(imageMask?.color ?? "#808080") },
+      uMaskColor: { value: colorFromHex(imageMask?.color ?? "#808080") },
       uCameraPosition: { value: new Vector3() },
-      uColors: { value: palette.colors.map((c) => new Color(c)) },
+      uColors: { value: palette.colors.map((c) => colorFromHex(c)) },
       uColorAlphas: { value: palette.alphas },
       uStops: { value: palette.positions },
       uAspect: { value: p.aspect },
@@ -379,7 +380,7 @@ export function createLayerMaterial(p: LayerMaterialParams): ShaderMaterial {
       uBumpFlow: { value: bump.flow },
       uBumpLight: { value: bump.light },
       uBumpLightAngle: { value: bump.lightAngle },
-      uBumpLightColor: { value: new Color(bump.lightColor) },
+      uBumpLightColor: { value: colorFromHex(bump.lightColor) },
       uBumpLightAlpha: { value: alphaOf(bump.lightColor) },
       uBumpInvert: { value: bump.invert ? 1 : 0 },
       uFaceMapMatrix: { value: new Vector4(...faceUv.matrix) },
@@ -387,7 +388,7 @@ export function createLayerMaterial(p: LayerMaterialParams): ShaderMaterial {
       // 暗部颜色（blend = shadow）：片元按卡面原图亮度把色相铺进暗部；无原图时整段跳过。
       uShadowMode: { value: shadow ? 1 : 0 },
       uHasFront: { value: frontValid ? 1 : 0 },
-      uBackgroundColor: { value: new Color(p.backgroundColor ?? "#282830") },
+      uBackgroundColor: { value: colorFromHex(p.backgroundColor ?? "#282830") },
     },
     vertexShader: GLSL_VERTEX,
     fragmentShader: LAYER_FRAGMENT,

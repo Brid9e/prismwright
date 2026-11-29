@@ -100,6 +100,13 @@ describe("createLayerMaterial", () => {
     expect(material.uniforms.uColorAlphas.value[1]).toBe(1)
   })
 
+  it("8 位色标仍解析出 RGB：三色不认 #rrggbbaa，不能整条变黑", () => {
+    const material = build({ effects: [palette(["#ff000080", "#00ff00"])] })
+    expect(material.uniforms.uColors.value[0].equals(new Color("#ff0000"))).toBe(true)
+    expect(material.uniforms.uColorAlphas.value[0]).toBeCloseTo(128 / 255, 5)
+    expect(material.uniforms.uColors.value[1].equals(new Color("#00ff00"))).toBe(true)
+  })
+
   it("空 colors 的 uStops 以默认色标作占位（不会被采样，见下面的 uHasHolo）", () => {
     const material = build({ effects: [palette([])] })
     expect(material.uniforms.uStops.value).toEqual([

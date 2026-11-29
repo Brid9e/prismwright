@@ -17,6 +17,11 @@ describe("createBaseMaterial", () => {
     expect(m.transparent).toBe(true)
   })
 
+  it("带透明度的 8 位底色仍取到 RGB（three 的 Color 不认 #rrggbbaa）", () => {
+    const m = createBaseMaterial({ aspect: 2.5 / 3.5, cornerRadius: 0.06, baseColor: "#12345680" })
+    expect((m.uniforms.uBaseColor.value as Color).getHex()).toBe(0x123456)
+  })
+
   it("片元只画底色并用圆角遮罩裁形", () => {
     expect(BASE_FRAGMENT).toContain("uniform vec3 uBaseColor;")
     expect(BASE_FRAGMENT).toContain("roundedRectMask(vUv, uAspect, uCornerRadius)")

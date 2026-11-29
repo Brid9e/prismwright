@@ -6,6 +6,7 @@
  * 是刻意的，见 `GlossParams.color` 的注释：补了默认值，存量卡的光带颜色就会变。
  */
 import { Color } from "three"
+import { colorFromHex } from "../color"
 import { alphaOf, type Effect } from "@prismwright/schema"
 import { GLOSS_MAX } from "./registry"
 
@@ -18,7 +19,7 @@ export const LEGACY_GLOSS_COLOR: readonly [number, number, number] = [1.15, 1.1,
 /** 一条光泽的定长槽位颜色：缺省 = 老的暖白常量，设了 = 该 hex（sRGB → 线性）。 */
 function colorOf(color: string | undefined): Color {
   return color
-    ? new Color(color)
+    ? colorFromHex(color)
     : new Color().setRGB(LEGACY_GLOSS_COLOR[0], LEGACY_GLOSS_COLOR[1], LEGACY_GLOSS_COLOR[2])
 }
 

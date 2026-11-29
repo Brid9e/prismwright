@@ -4,9 +4,10 @@
  * 卡面没有独立前景图与面级效果；图片、蒙版、光泽、摩尔纹都由图层材质负责。这里只把
  * `CardFace.baseColor` 铺成卡片形状，作为所有图层下面的画布。
  */
-import { Color, DoubleSide, ShaderMaterial } from "three"
+import { DoubleSide, ShaderMaterial } from "three"
 import { GLSL_VERTEX } from "../shaders/common"
 import { BASE_FRAGMENT } from "../shaders/base"
+import { colorFromHex } from "../color"
 
 export interface BaseMaterialParams {
   /** 卡片宽高比（宽/高）。 */
@@ -21,7 +22,7 @@ export interface BaseMaterialParams {
 export function createBaseMaterial(p: BaseMaterialParams): ShaderMaterial {
   return new ShaderMaterial({
     uniforms: {
-      uBaseColor: { value: new Color(p.baseColor) },
+      uBaseColor: { value: colorFromHex(p.baseColor) },
       uAspect: { value: p.aspect },
       uCornerRadius: { value: p.cornerRadius },
     },

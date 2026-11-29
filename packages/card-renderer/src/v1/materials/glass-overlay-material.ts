@@ -5,7 +5,8 @@
  * 建筑与天空会直接「盖」在卡面上，而不是只加一点光。
  * `depthTest = false` + 很高的 renderOrder 让它排在全部图层之后。
  */
-import { Color, ShaderMaterial, Vector3, type Texture } from "three"
+import { ShaderMaterial, Vector3, type Texture } from "three"
+import { colorFromHex } from "../color"
 import { GLASS_OVERLAY_FRAGMENT, GLASS_OVERLAY_VERTEX } from "../shaders/glass-overlay"
 
 /** 渲染序：高于所有图层。 */
@@ -36,7 +37,7 @@ export function createGlassOverlayMaterial(opts: GlassOverlayOptions): ShaderMat
       uCornerRadius: { value: opts.cornerRadius },
       uStrength: { value: opts.strength },
       uRoughness: { value: opts.roughness },
-      uTint: { value: new Color(opts.tint) },
+      uTint: { value: colorFromHex(opts.tint) },
     },
     vertexShader: GLASS_OVERLAY_VERTEX,
     fragmentShader: GLASS_OVERLAY_FRAGMENT,

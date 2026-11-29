@@ -47,6 +47,7 @@ import {
 } from "./materials/glass-overlay-material"
 import { createEnvironmentTexture } from "./environment"
 import { glossMaskParams } from "./effects/gloss-mask"
+import { colorFromHex } from "./color"
 import { BASE_DISTANCE } from "./zoom"
 import {
   CARD_ASPECT,
@@ -138,7 +139,7 @@ export async function createCardFrameRenderer(
   renderer.setPixelRatio(1)
   renderer.setSize(width, height, false)
   // 背景：默认透明（导出 GIF 想抠图时的既有语义）；给了纯色就铺满清屏色，卡面圆角之外即底色。
-  if (background) renderer.setClearColor(background, 1)
+  if (background) renderer.setClearColor(colorFromHex(background), 1)
   else renderer.setClearAlpha(0)
 
   const scene = new Scene()
