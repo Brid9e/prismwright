@@ -139,7 +139,7 @@
 
 - 按钮：28 高，圆角 5；主按钮紫底白字，次按钮透明底 + `--color-line-soft` 描边，危险按钮红字。
 - 分段控件：容器 28 高、圆角 5、`--color-surface-elevated` 底加 1px 描边；选中项底 `--color-surface-panel`、文字主色、轻微投影。
-- 开关：30 × 17，关闭态中性；开态 `--color-accent-soft` 底 + 白色圆钮。
+- 开关：30 × 17，圆角 5（非胶囊）；关闭态中性，开态 `--color-track-fill` 底（与滑杆填充同色）+ 圆角滑块。
 - 颜色字段：28 高；色块 15 × 15 圆角 3；右侧拾色图标。
 - 下拉：28 高，圆角 5，右侧 chevron；菜单面板圆角 8、`--color-surface-panel`、投影。
 - 分区卡：圆角 8、1px `--color-line` 描边、`--color-surface-elevated/40` 底；标题行 32 高，可折叠。
