@@ -25,9 +25,9 @@ export function Switch({ checked, onChange, disabled, ariaLabel }: SwitchProps) 
       onCheckedChange={onChange}
       disabled={disabled}
       aria-label={ariaLabel}
-      className="relative inline-flex h-switch w-switch shrink-0 items-center rounded-control border border-line-soft bg-sunken p-0.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 data-[state=checked]:border-track-fill data-[state=checked]:bg-track-fill disabled:cursor-not-allowed disabled:opacity-40"
+      className="relative inline-flex h-switch w-switch shrink-0 items-center rounded-control border border-line-soft bg-sunken p-px outline-none transition-colors focus-visible:ring-2 focus-visible:ring-accent/50 data-[state=checked]:border-track-fill data-[state=checked]:bg-track-fill disabled:cursor-not-allowed disabled:opacity-40"
     >
-      <RadixSwitch.Thumb className="block size-2.5 translate-x-0 rounded-chip bg-muted transition-transform data-[state=checked]:translate-x-3.5 data-[state=checked]:bg-foreground" />
+      <RadixSwitch.Thumb className="block size-3 translate-x-0 rounded-chip bg-muted transition-transform data-[state=checked]:translate-x-3.5 data-[state=checked]:bg-foreground" />
     </RadixSwitch.Root>
   )
 }
