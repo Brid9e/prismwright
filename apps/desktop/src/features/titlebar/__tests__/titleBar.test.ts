@@ -68,9 +68,9 @@ describe("TitleBar（Windows）", () => {
     expect(render("windows")).not.toContain("关于")
   })
 
-  it("无系列时标题位回落为品牌标记：只留 logo，不跟拉丁字标", () => {
+  it("无系列时中列只剩居中的品牌标记：只留 logo，不跟拉丁字标", () => {
     const html = render("windows")
-    // logo 以 aria-label 报出应用名（本用例固定 zh-CN）；左上角不再写字标。
+    // logo 以 aria-label 报出应用名（本用例固定 zh-CN）；不再写字标。
     expect(html).toContain('aria-label="Prismwright"')
     expect(html).not.toContain("tracking-[0.12em]")
   })
@@ -143,16 +143,16 @@ describe("TitleBar（macOS）", () => {
       expect(spans.some((el) => el.includes("pl-1"))).toBe(true) // 左列
       expect(spans.some((el) => el.includes("justify-end"))).toBe(true) // 右列
     }
-    // 起始屏正中那块空 div 自己就是这片空白的命中目标。
-    expect(dragTargets(render("macos", "minimal")).some((el) => !el.includes("class="))).toBe(true)
+    // 起始屏正中那块（logo 所在）自己就是这片空白的命中目标。
+    expect(dragTargets(render("macos", "minimal")).some((el) => el.includes("justify-center"))).toBe(true)
   })
 })
 
 describe("TitleBar（起始屏：variant=minimal）", () => {
-  it("Windows：不画菜单、不画标题，只留设置图标", () => {
+  it("Windows：不画菜单、不画标题，中列只居中 logo，右上角留设置图标", () => {
     const html = render("windows", "minimal")
     expect(html).not.toContain("文件")
-    expect(html).not.toContain("Prismwright")
+    expect(html).toContain('aria-label="Prismwright"')
     expect(html).toContain('aria-label="设置"')
   })
 
@@ -160,17 +160,17 @@ describe("TitleBar（起始屏：variant=minimal）", () => {
     expect(render("windows", "minimal")).not.toContain("bg-panel")
   })
 
-  it("仍是拖拽区，且正中那个空 div 自己就是拖拽目标", () => {
+  it("仍是拖拽区，且正中那列（含 logo）自己就是拖拽目标", () => {
     const spans = dragTargets(render("windows", "minimal"))
-    // 起始屏中列是块空 div——Tauri 只认命中目标自身的属性，故它必须自带（无 class 的那一个），
+    // 起始屏中列带 logo——Tauri 只认命中目标自身的属性，故它必须自带（带 justify-center 的那个），
     // 否则起始屏正中那片就是死区，正是「初始化页面没法拖」。
-    expect(spans.some((el) => !el.includes("class="))).toBe(true)
-    expect(spans.length).toBeGreaterThanOrEqual(4) // 外层 + 左列 + 空中列 + 右列
+    expect(spans.some((el) => el.includes("justify-center"))).toBe(true)
+    expect(spans.length).toBeGreaterThanOrEqual(4) // 外层 + 左列 + 中列 + 右列
   })
 
-  it("macOS：同样只剩设置图标，标题与交通灯让位都不画", () => {
+  it("macOS：同样中列只居中 logo，右上角留设置图标，不画交通灯让位", () => {
     const html = render("macos", "minimal")
-    expect(html).not.toContain("Prismwright")
+    expect(html).toContain('aria-label="Prismwright"')
     expect(html).not.toContain("76px")
     expect(html).toContain('aria-label="设置"')
   })
