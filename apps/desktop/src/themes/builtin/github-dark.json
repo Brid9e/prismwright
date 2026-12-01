@@ -6,6 +6,7 @@
     "--color-surface-panel": "22 27 34",
     "--color-surface-elevated": "33 38 45",
     "--color-surface-sunken": "1 4 9",
+    "--color-selection": "45 51 59",
     "--color-track": "48 54 61",
     "--color-track-fill": "46 110 74",
     "--color-line": "48 54 61",
