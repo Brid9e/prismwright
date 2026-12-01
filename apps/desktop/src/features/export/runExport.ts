@@ -2,9 +2,11 @@
  * 导出编排：把「渲染器 + 参数」跑成落盘的产物。
  *
  * 两条分支：
- * - **PNG**：渲一张正面平视静帧，直接写用户自选路径（不经 ffmpeg）。
- * - **GIF / WebM**：逐帧渲（倾角 = `exportSway(i / fps)`，全息相位恒 0），帧落进系列内临时目录，
- *   再交 Rust 侧 `encode_export` 编码到用户自选路径（编码后由 Rust 清理帧目录）。
+ * - **PNG**：渲一张正面平视静帧，直接写用户自选路径。
+ * - **GIF**：逐帧渲（倾角 = `exportSway(i / fps)`，全息相位恒 0），帧留在内存里，
+ *   由纯 JS 的 gifenc 编码后写盘（不落临时帧目录）。
+ * - **WebM**：同样逐帧渲，直接喂给 WebCodecs `VideoEncoder` + webm-muxer；
+ *   环境不支持 WebCodecs（或透明 WebM）时才回退到 Rust 侧 ffmpeg。
  *
  * 全息相位（`renderPng` 第一参）恒置 0 是为**对齐交互预览**：预览把 `uTime` 恒置 0（见 card-view 与
  * 着色器注释），图案是冻结的，只有卡片在摆动。照搬还能保住 `exportSway` 的 6s 无缝循环——若把 `i / fps`
@@ -24,6 +26,8 @@ import { exportFs } from "../../tauri/export-fs"
 import { packFs } from "../../tauri/pack-fs"
 import { EXPORT_FRAMES_DIR, exportFrameRel } from "../preview-assets/paths"
 import { exportFrameCount, type ExportOptions } from "./exportOptions"
+import { encodeGif } from "./native-gif"
+import { WebmEncoder, pickWebmConfig } from "./native-webm"
 
 /** 导出进度：`total` 为本次要渲的总帧数，`done` 为已渲完帧数。 */
 export interface ExportProgress {
@@ -90,6 +94,8 @@ export async function runExport(params: RunExportParams): Promise<void> {
   // GIF / WebM：等后台预览跑空再逐帧渲染，避免两条流程抢 GPU。
   await waitForPreviewIdle()
   const total = exportFrameCount(options)
+  const height = Math.max(1, Math.round(options.width / aspect))
+  const transparent = options.background === "transparent"
   // 带倾角的导出留取景余量（近侧边缘在透视下可能略溢出，见 EXPORT_CAMERA_MARGIN）。
   const renderer = await createCardFrameRenderer({
     card,
@@ -101,6 +107,61 @@ export async function runExport(params: RunExportParams): Promise<void> {
     cameraMargin: EXPORT_CAMERA_MARGIN,
   })
   try {
+    if (options.format === "gif") {
+      // 帧先留在内存（PNG Blob），两遍编码：抽样统计全局调色板 → 逐帧映射。
+      // 默认 720 宽时 144 帧约几十 MB；1080 以上会更高，但比落盘再读回少一半 IO。
+      const frames: Blob[] = []
+      for (let i = 0; i < total; i++) {
+        frames.push(await renderer.renderPng(0, exportSway(i / options.fps)))
+        onProgress({ done: i + 1, total })
+      }
+      const bytes = await encodeGif(frames, {
+        width: options.width,
+        height,
+        fps: options.fps,
+        colors: options.gifColors,
+        dither: options.gifDither,
+        transparent,
+      })
+      await exportFs.writeFileAt(outPath, bytes)
+      return
+    }
+
+    // WebM：优先走 WebCodecs。透明 WebM 需要 VP9 的 alpha 编码；部分 WebView2 版本
+    // 会在 configure 时直接抛 "Alpha encoding is not currently supported"，
+    // 这时连同其它编码失败一起回退到 ffmpeg。
+    const config = await pickWebmConfig({
+      width: options.width,
+      height,
+      fps: options.fps,
+      crf: options.webmCrf,
+      transparent,
+    })
+    if (config) {
+      let encoder: WebmEncoder | null = null
+      try {
+        // 构造时 `configure` 就可能抛（例如 alpha 不受支持），所以连构造一起兜住。
+        encoder = new WebmEncoder(config, {
+          width: options.width,
+          height,
+          fps: options.fps,
+          crf: options.webmCrf,
+          transparent,
+        })
+        for (let i = 0; i < total; i++) {
+          const blob = await renderer.renderPng(0, exportSway(i / options.fps))
+          await encoder.addFrame(blob, i)
+          onProgress({ done: i + 1, total })
+        }
+        await exportFs.writeFileAt(outPath, await encoder.finish())
+        return
+      } catch {
+        // WebCodecs 不可用 / 中途失败：清掉编码器，落到下面的 ffmpeg 回退。
+        encoder?.close()
+      }
+    }
+
+    // 回退路径：逐帧落盘，交 Rust 侧的 ffmpeg 编码。
     for (let i = 0; i < total; i++) {
       // 相位恒 0：图案冻结（同交互预览），只有倾角随 `exportSway` 摆动，故 6s 循环首尾无缝。
       const t = i / options.fps
@@ -118,9 +179,10 @@ export async function runExport(params: RunExportParams): Promise<void> {
       outPath,
       format: options.format,
       framerate: options.fps,
-      quality: options.format === "gif" ? options.gifColors : options.webmCrf,
+      // 走到这里只可能是 WebM（GIF 已在上面的 JS 分支返回）。
+      quality: options.webmCrf,
       dither: options.gifDither,
-      transparent: options.background === "transparent",
+      transparent,
     })
   } finally {
     renderer.dispose()
