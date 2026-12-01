@@ -1,12 +1,6 @@
 import { describe, it, expect } from "vitest"
 import type { Card, Layer } from "@prismwright/schema"
-import {
-  GENERATE_VIDEO_PREVIEW,
-  RENDER_SPEC_VERSION,
-  cardRenderHash,
-  hash53,
-  staleCards,
-} from "../card-hash"
+import { RENDER_SPEC_VERSION, cardRenderHash, hash53, staleCards } from "../card-hash"
 
 const ASPECT = 2.5 / 3.5
 
@@ -98,13 +92,12 @@ describe("cardRenderHash", () => {
     expect(cardRenderHash({ ...sampleCard(), rarity: "legendary" }, ASPECT)).toBe(base)
   })
 
-  it("哈希里折入了渲染规格版本与视频开关", () => {
+  it("哈希里折入了渲染规格版本", () => {
     const card = sampleCard()
-    const canonical = (v: number, video: boolean) =>
+    const canonical = (v: number) =>
       hash53(
         JSON.stringify({
           v,
-          video,
           baseColor: card.baseColor,
           finish: card.finish,
           glassStrength: card.glassStrength,
@@ -115,15 +108,8 @@ describe("cardRenderHash", () => {
           layers: card.layers,
         }),
       )
-    expect(cardRenderHash(card, ASPECT)).toBe(
-      canonical(RENDER_SPEC_VERSION, GENERATE_VIDEO_PREVIEW),
-    )
-    expect(cardRenderHash(card, ASPECT)).not.toBe(
-      canonical(RENDER_SPEC_VERSION + 1, GENERATE_VIDEO_PREVIEW),
-    )
-    expect(cardRenderHash(card, ASPECT)).not.toBe(
-      canonical(RENDER_SPEC_VERSION, !GENERATE_VIDEO_PREVIEW),
-    )
+    expect(cardRenderHash(card, ASPECT)).toBe(canonical(RENDER_SPEC_VERSION))
+    expect(cardRenderHash(card, ASPECT)).not.toBe(canonical(RENDER_SPEC_VERSION + 1))
   })
 })
 

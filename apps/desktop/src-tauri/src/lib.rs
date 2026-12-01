@@ -21,11 +21,6 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_store::Builder::default().build())
-        // 启动时定位随包带出的 ffmpeg（资源目录 / 开发目录）；没有就回退 PATH。
-        .setup(|app| {
-            commands::init_bundled_ffmpeg(app.handle());
-            Ok(())
-        })
         .invoke_handler(tauri::generate_handler![
             commands::pick_directory,
             commands::pick_file,
@@ -34,8 +29,6 @@ pub fn run() {
             commands::write_text_file_atomic,
             commands::write_bytes_atomic,
             commands::write_file_at,
-            commands::encode_webm,
-            commands::encode_export,
             commands::ensure_dir,
             commands::copy_asset,
             commands::move_to_trash,

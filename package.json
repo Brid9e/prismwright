@@ -12,7 +12,6 @@
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "fetch:ffmpeg": "node scripts/fetch-ffmpeg.mjs",
     "verify:renderer": "pnpm -F @prismwright/renderer test && pnpm -F @prismwright/renderer typecheck && pnpm -F @prismwright/renderer build",
     "verify:editor": "pnpm -F @prismwright/desktop test && pnpm -F @prismwright/desktop typecheck && pnpm -F @prismwright/desktop build",
     "dev": "pnpm -F @prismwright/desktop tauri dev",

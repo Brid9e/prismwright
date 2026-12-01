@@ -13,6 +13,7 @@
   "background": "背景",
   "transparent": "透明",
   "transparentHint": "GIF 的透明只有 1 位，圆角边缘会有锯齿；纯色背景更干净。",
+  "webmTransparentHint": "透明 WebM 需要 WebView 支持 VP9 alpha 编码；不支持时会导出失败，请改用纯色背景或 GIF。",
   "export": "导出…",
   "progress": "正在导出（{{done}} / {{total}}）",
   "done": "已导出：{{path}}",

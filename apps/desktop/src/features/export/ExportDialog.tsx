@@ -84,7 +84,6 @@ export function ExportDialog({ previews }: ExportDialogProps) {
       await runExport({
         card,
         aspect: pack.aspect,
-        rootDir,
         resolveAsset,
         options,
         outPath: path,
@@ -219,6 +218,11 @@ export function ExportDialog({ previews }: ExportDialogProps) {
         </PropertyRow>
         {options.format === "gif" && options.background === "transparent" && (
           <p className="px-2 pb-1 text-label leading-relaxed text-muted">{t("transparentHint")}</p>
+        )}
+        {options.format === "webm" && options.background === "transparent" && (
+          <p className="px-2 pb-1 text-label leading-relaxed text-muted">
+            {t("webmTransparentHint")}
+          </p>
         )}
       </div>
 

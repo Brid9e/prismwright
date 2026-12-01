@@ -2,7 +2,7 @@
  * 卡面「渲染相关内容」的哈希——用于判断一张卡自上次生成预览以来是否变过。
  *
  * 只取影响画面的字段：卡面图 `front`、卡面效果 `effects`、图层 `layers`。**不取**卡名 / 备注 /
- * 稀有度 / 序号——它们不进渲染，改它们不该白白重渲染一张卡（一张卡要渲 60 帧）。
+ * 稀有度 / 序号——它们不进渲染，改它们不该白白重渲染一张卡。
  *
  * 序列化用 `JSON.stringify` 即足够确定：字段顺序由 zod schema 的解析顺序固定，同一份数据在
  * 会话之间必然产出同一串文本，故哈希可跨会话比较、写进清单文件。
@@ -10,24 +10,11 @@
 import type { Card } from "@prismwright/schema"
 
 /**
- * 渲染规格版本：帧尺寸 / 帧率 / 帧数这类**规格**变化时升一档。
+ * 渲染规格版本：帧尺寸这类**规格**变化时升一档。
  *
  * 折进哈希，于是改规格会让所有卡的重算哈希失配、自动重生成——不必手动清缓存。
  */
-export const RENDER_SPEC_VERSION = 1
-
-/**
- * 是否生成视频预览（WebM）。
- *
- * 关掉时流水线只产出静态正视角 PNG，跳过 60 帧渲染与 ffmpeg 编码——「先不存视频」的开关。
- *
- * **必须折进哈希**（见 {@link cardRenderHash}）：切到 `false` 会让所有既有卡失配、下次落盘时重算
- * 一遍（只补 PNG）；日后切回 `true` 又会再次失配，从而为缺视频的卡补出 WebM。若只跳过编码而不折进
- * 哈希，重新开启时这些卡会被判为「没变过」，视频将永远补不出来。
- *
- * 关闭视频**不会**删除磁盘上既有的 `.webm`——那是对用户数据的破坏性动作，不做自动清理。
- */
-export const GENERATE_VIDEO_PREVIEW = false
+export const RENDER_SPEC_VERSION = 2
 
 /**
  * cyrb53：紧凑、无依赖、同步的 53 位字符串哈希。
@@ -54,8 +41,8 @@ export function hash53(input: string, seed = 0): string {
 /**
  * 一张卡「渲染相关内容」的哈希。
  *
- * 除内容三件套外，还折入 {@link RENDER_SPEC_VERSION} 与 {@link GENERATE_VIDEO_PREVIEW}——
- * 二者任一变动都会让全体卡失配、触发重算，无需手动清缓存。
+ * 除内容三件套外，还折入 {@link RENDER_SPEC_VERSION}——规格变动会让全体卡失配、
+ * 触发重算，无需手动清缓存。
  *
  * @param card - 卡片内容。
  * @param aspect - 所属系列的宽高比；它不在卡上（系列级），但直接决定输出画幅，故显式传入。
@@ -63,7 +50,6 @@ export function hash53(input: string, seed = 0): string {
 export function cardRenderHash(card: Card, aspect: number): string {
   const canonical = JSON.stringify({
     v: RENDER_SPEC_VERSION,
-    video: GENERATE_VIDEO_PREVIEW,
     // 卡片底色直接决定没有图层覆盖时的画面。
     baseColor: card.baseColor,
     // 表面材质与玻璃参数直接改画面（反射叠加），漏掉会让预览停在哑光画面。

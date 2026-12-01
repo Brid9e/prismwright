@@ -6,14 +6,14 @@
  * - **GIF**：逐帧渲（倾角 = `exportSway(i / fps)`，全息相位恒 0），帧留在内存里，
  *   由纯 JS 的 gifenc 编码后写盘（不落临时帧目录）。
  * - **WebM**：同样逐帧渲，直接喂给 WebCodecs `VideoEncoder` + webm-muxer；
- *   环境不支持 WebCodecs（或透明 WebM）时才回退到 Rust 侧 ffmpeg。
+ *   透明 WebM 需要 VP9 的 alpha 编码，环境不支持时给出明确错误。
  *
  * 全息相位（`renderPng` 第一参）恒置 0 是为**对齐交互预览**：预览把 `uTime` 恒置 0（见 card-view 与
  * 着色器注释），图案是冻结的，只有卡片在摆动。照搬还能保住 `exportSway` 的 6s 无缝循环——若把 `i / fps`
  * 喂给相位，色带流速与摆动周期不对齐，GIF / WebM 首尾会跳一道色带。
  *
  * 与后台预览流水线共用同一个 WebGL 来源，故两条分支开跑前都先 `waitForPreviewIdle()` 等它跑空，免得
- * 两条流程抢 GPU（帧目录已按路径与预览隔离，见 paths.ts，不存在写到同一处的问题）。
+ * 两条流程抢 GPU。
  */
 import type { Card } from "@prismwright/schema"
 import {
@@ -23,8 +23,6 @@ import {
   type ResolveAsset,
 } from "@prismwright/renderer/v1"
 import { exportFs } from "../../tauri/export-fs"
-import { packFs } from "../../tauri/pack-fs"
-import { EXPORT_FRAMES_DIR, exportFrameRel } from "../preview-assets/paths"
 import { exportFrameCount, type ExportOptions } from "./exportOptions"
 import { encodeGif } from "./native-gif"
 import { WebmEncoder, pickWebmConfig } from "./native-webm"
@@ -43,8 +41,6 @@ export interface RunExportParams {
   card: Card
   /** 系列统一的卡面宽高比（宽/高）；比例在系列上，不在卡片上。 */
   aspect: number
-  /** 系列根目录绝对路径（帧的落盘基准）。 */
-  rootDir: string
   /** 资源解析器（与预览同一份语义）。 */
   resolveAsset: ResolveAsset
   /** 导出参数。 */
@@ -64,8 +60,7 @@ export interface RunExportParams {
  * @throws 渲染 / 写盘 / 编码失败时抛出（由调用方捕获展示）。
  */
 export async function runExport(params: RunExportParams): Promise<void> {
-  const { card, aspect, rootDir, resolveAsset, options, outPath, onProgress, waitForPreviewIdle } =
-    params
+  const { card, aspect, resolveAsset, options, outPath, onProgress, waitForPreviewIdle } = params
   // 透明背景映射为 `null`（帧渲染器的既有语义），纯色直接透传 hex。
   const background = options.background === "transparent" ? null : options.background
 
@@ -127,9 +122,9 @@ export async function runExport(params: RunExportParams): Promise<void> {
       return
     }
 
-    // WebM：优先走 WebCodecs。透明 WebM 需要 VP9 的 alpha 编码；部分 WebView2 版本
-    // 会在 configure 时直接抛 "Alpha encoding is not currently supported"，
-    // 这时连同其它编码失败一起回退到 ffmpeg。
+    // WebM：WebCodecs（VP9 / VP8）。透明背景需要 VP9 的 alpha 编码，部分 WebView2
+    // 不支持（configure 直接抛 "Alpha encoding is not currently supported"），
+    // 这里给出明确错误而不是静默降级成不透明视频。
     const config = await pickWebmConfig({
       width: options.width,
       height,
@@ -137,53 +132,32 @@ export async function runExport(params: RunExportParams): Promise<void> {
       crf: options.webmCrf,
       transparent,
     })
-    if (config) {
-      let encoder: WebmEncoder | null = null
-      try {
-        // 构造时 `configure` 就可能抛（例如 alpha 不受支持），所以连构造一起兜住。
-        encoder = new WebmEncoder(config, {
-          width: options.width,
-          height,
-          fps: options.fps,
-          crf: options.webmCrf,
-          transparent,
-        })
-        for (let i = 0; i < total; i++) {
-          const blob = await renderer.renderPng(0, exportSway(i / options.fps))
-          await encoder.addFrame(blob, i)
-          onProgress({ done: i + 1, total })
-        }
-        await exportFs.writeFileAt(outPath, await encoder.finish())
-        return
-      } catch {
-        // WebCodecs 不可用 / 中途失败：清掉编码器，落到下面的 ffmpeg 回退。
-        encoder?.close()
-      }
-    }
+    if (!config) throw new Error("当前环境无法编码 WebM：WebCodecs 不可用。")
 
-    // 回退路径：逐帧落盘，交 Rust 侧的 ffmpeg 编码。
-    for (let i = 0; i < total; i++) {
-      // 相位恒 0：图案冻结（同交互预览），只有倾角随 `exportSway` 摆动，故 6s 循环首尾无缝。
-      const t = i / options.fps
-      const blob = await renderer.renderPng(0, exportSway(t))
-      await packFs.writeBytesAtomic(
-        rootDir,
-        exportFrameRel(i),
-        new Uint8Array(await blob.arrayBuffer()),
+    let encoder: WebmEncoder | null = null
+    try {
+      // 构造时 `configure` 就可能抛（例如 alpha 不受支持），所以连构造一起兜住。
+      encoder = new WebmEncoder(config, {
+        width: options.width,
+        height,
+        fps: options.fps,
+        crf: options.webmCrf,
+        transparent,
+      })
+      for (let i = 0; i < total; i++) {
+        const blob = await renderer.renderPng(0, exportSway(i / options.fps))
+        await encoder.addFrame(blob, i)
+        onProgress({ done: i + 1, total })
+      }
+      await exportFs.writeFileAt(outPath, await encoder.finish())
+    } catch (error) {
+      encoder?.close()
+      throw new Error(
+        transparent
+          ? "当前 WebView 不支持透明 WebM（VP9 alpha 编码不可用），请选择纯色背景或改用 GIF。"
+          : `WebM 编码失败：${error instanceof Error ? error.message : String(error)}`,
       )
-      onProgress({ done: i + 1, total })
     }
-    await exportFs.encode({
-      packRoot: rootDir,
-      framesRel: EXPORT_FRAMES_DIR,
-      outPath,
-      format: options.format,
-      framerate: options.fps,
-      // 走到这里只可能是 WebM（GIF 已在上面的 JS 分支返回）。
-      quality: options.webmCrf,
-      dither: options.gifDither,
-      transparent,
-    })
   } finally {
     renderer.dispose()
   }

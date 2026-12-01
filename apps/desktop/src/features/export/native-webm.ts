@@ -3,7 +3,7 @@
  *
  * 帧来自帧渲染器的 PNG Blob，逐帧喂给编码器（带显式时间戳，离线编码，不按真实时间录制），
  * 编码块由 muxer 缓冲，结束时一次写出。透明背景走 VP9 的 alpha 轨（`alpha: "keep"`），
- * 不支持时由调用方回退到 ffmpeg。
+ * 不支持时由调用方报错（不再回退外部编码器）。
  *
  * `webm-muxer` 上游已标记 deprecated（推荐 Mediabunny），但体积小、API 稳定且支持 alpha；
  * 之后若要换 Mediabunny，只需替换本文件。

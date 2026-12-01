@@ -4,16 +4,12 @@
  * 架构位置：与 `store/autosave.ts` 同构的「旁挂订阅器」——store 只管把状态标脏、把数据落盘，
  * 「落了盘之后顺手为变更过的卡生成预览资产」这一横切关注点由本模块承担，不污染 store 本体。
  *
- * 产物（每张卡两份，落在系列内的 `.previews/`，见 {@link ./paths}）：
- * - `<cardId>.png`：确定性正视角、带透明通道的静态卡面（时间项取 0，与交互预览逐像素一致）；
- * - `<cardId>.webm`：同一张静卡、全息随时间流动的透明视频，供「最近打开」与以后移动端集卡展示。
- *
- * 视频可由 {@link GENERATE_VIDEO_PREVIEW} 关掉（「先不存视频」）：关闭时只产出 PNG，跳过帧序列
- * 与 ffmpeg 编码。该开关折进了内容哈希，故切换后既有卡会失配重算——详见 `./card-hash`。
+ * 产物（每张卡一份，落在系列内的 `.previews/`，见 {@link ./paths}）：
+ * - `<cardId>.png`：确定性正视角、带透明通道的静态卡面（时间项取 0，与交互预览逐像素一致）。
  *
  * 触发时机：`packStore` 的 `saveStatus` 落到 `saved` 的那一刻（既覆盖「编辑后自动保存」，也覆盖
  * 「打开 / 新建即置 saved」）。是否真要生成由**内容哈希**决定（见 {@link ./card-hash}）：只有当某张卡
- * 自上次生成以来渲染相关内容变过时才重算，故反复保存同一张未改动的卡不会白白重渲 60 帧。
+ * 自上次生成以来渲染相关内容变过时才重算，故反复保存同一张未改动的卡不会白白重渲。
  *
  * 串行与关闭：批处理严格串行（一次只跑一张卡），期间新落盘的保存会**合并**为紧随其后的一轮重扫，
  * 不会并行抢占 GPU。窗口关闭前调用方应 `await handle.idle()` 等队列跑空，以免产物写到一半被腰斩。
@@ -26,27 +22,19 @@ import {
 } from "@prismwright/renderer/v1"
 import { join } from "../../app/path"
 import { usePackStore } from "../../store/packStore"
-import { ffmpeg } from "../../tauri/ffmpeg"
 import { packFs } from "../../tauri/pack-fs"
 import { invalidateCardThumbnails } from "../cards/useCardThumbnail"
 import { createResolveAsset } from "../preview/resolve-asset"
-import { GENERATE_VIDEO_PREVIEW, cardRenderHash, staleCards } from "./card-hash"
-import { frameRel, framesDirRel, MANIFEST_REL, previewPngRel, previewWebmRel } from "./paths"
+import { cardRenderHash, staleCards } from "./card-hash"
+import { MANIFEST_REL, previewPngRel } from "./paths"
 
 /**
  * 输出位图宽度（像素）；高度由卡面比例推得（720 / (2.5/3.5) ≈ 1008）。
  *
- * 与 {@link FPS} / {@link FRAME_COUNT} 同属「渲染规格」：改动其中任一项都会改变产物字节，
- * 故必须同步升 {@link RENDER_SPEC_VERSION}（`./card-hash.ts`）——否则清单里的旧哈希仍会命中，
- * 已有卡不会重生成。
+ * 是「渲染规格」：改动会改变产物字节，故必须同步升 {@link RENDER_SPEC_VERSION}
+ * （`./card-hash.ts`）——否则清单里的旧哈希仍会命中，已有卡不会重生成。
  */
 export const FRAME_WIDTH = 720
-
-/** 视频帧率。与 {@link FRAME_WIDTH} 同为渲染规格，改动须升 {@link RENDER_SPEC_VERSION}。 */
-export const FPS = 24
-
-/** 视频帧数（60 帧 @ 24fps = 2.5 秒）。同为渲染规格，改动须升 {@link RENDER_SPEC_VERSION}。 */
-export const FRAME_COUNT = 60
 
 /** 生成进度：`total` 为本轮待生成卡数，`done` 为已完成数（含失败）。用于关闭前的进度弹窗。 */
 export interface PreviewProgress {
@@ -139,9 +127,7 @@ export function attachPreviewAssets(): PreviewAssetsHandle {
   }
 
   /**
-   * 渲染一张卡的全部帧并编码成 WebM，同时落一张静态 PNG。
-   *
-   * 帧序列的命名必须与 Rust 侧 `encode_webm` 拼出的 `frame_%04d.png` 严格对应（见 {@link ./paths}）。
+   * 渲染一张卡的静态预览 PNG。
    *
    * @param card - 待生成的卡片。
    * @param aspect - 所属系列的宽高比（比例在系列上，不在卡上）。
@@ -166,14 +152,6 @@ export function attachPreviewAssets(): PreviewAssetsHandle {
       await writePng(renderer, rootDir, previewPngRel(card.id), 0)
       // 通知卡片库重读缩略图：此刻卡片数据没有变化，光靠内容哈希不会触发重读。
       invalidateCardThumbnails()
-      // 视频按开关可选：关闭时到此为止，不渲染帧序列、不落帧、不调 ffmpeg。
-      if (!GENERATE_VIDEO_PREVIEW) return
-      // WebM 帧序列：相位从 0 起逐帧递增，得到「静卡·全息流动」。
-      for (let i = 0; i < FRAME_COUNT; i++) {
-        await writePng(renderer, rootDir, frameRel(card.id, i), i / FPS)
-      }
-      // 编码由 Rust 侧完成；`.previews/.frames/<cardId>/` 临时帧目录由其编码后清理。
-      await ffmpeg.encodeWebm(rootDir, framesDirRel(card.id), previewWebmRel(card.id), FPS)
     } finally {
       // 无论成功与否都要释放 GPU 资源，避免逐卡累积导致显存泄漏。
       renderer.dispose()

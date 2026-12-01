@@ -20,7 +20,7 @@ Prismwright 是一款本地优先的开源卡牌系列编辑器：导入卡面�
 | `apps/desktop` | Tauri 2 + React 19 桌面编辑器 |
 | `packages/card-renderer` | 基于 three.js 的 WebGL 卡牌渲染器（MIT） |
 | `packages/card-schema` | `pack.json` 的 zod schema 与资产收集 |
-| `scripts` | 构建与 ffmpeg 下载脚本 |
+| `scripts` | 构建脚本 |
 
 ## 开发
 
@@ -43,9 +43,8 @@ pnpm build                       # 前端产物（apps/desktop/dist）
 pnpm -F @prismwright/desktop tauri build     # 桌面安装包
 ```
 
-导出 WebM 需要 ffmpeg：程序优先使用打包进资源的 ffmpeg（本地构建时放在
-`apps/desktop/src-tauri/binaries/ffmpeg/`），找不到时回退到 `PATH` 上的 `ffmpeg`。
-可以用 `pnpm fetch:ffmpeg` 下载构建辅助脚本使用的版本。
+GIF / WebM 的编码走浏览器原生 API（gifenc + WebCodecs），不再依赖外部 ffmpeg。
+透明 WebM 需要 WebView 支持 VP9 的 alpha 编码；不支持时会提示改用纯色背景或 GIF。
 
 ## 数据
 
