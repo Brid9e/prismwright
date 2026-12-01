@@ -123,11 +123,6 @@ uniform float uGlossOffsetX[GLOSS_MAX];
 uniform float uGlossOffsetY[GLOSS_MAX];
 // 羽化（0–1）：光带边缘往内渐隐的比例。1 = 从中心一路渐隐（旧画法），0 = 硬边。
 uniform float uGlossSoftness[GLOSS_MAX];
-// 平爆（mode = 3）：内框比例 / 光线数量 / 光线粗细 / 逐条亮度差异。
-uniform float uGlossInnerScale[GLOSS_MAX];
-uniform float uGlossRayCount[GLOSS_MAX];
-uniform float uGlossRayWidth[GLOSS_MAX];
-uniform float uGlossTwinkle[GLOSS_MAX];
 
 // alpha 程序化蒙版（乘权重）。
 uniform float uMaskPresetCount;
@@ -842,42 +837,8 @@ float glossProfile(float d, float radius, float softness) {
 // 它必须是完整的 0–1 覆盖率（加光带是 0.08 / 0.25 的弱权重量级，拿来当 alpha 会几乎全透明）。
 // 光带随倾斜扫动，故这是一扇会滑过卡面的「窗口」——子图层只在窗口里露出来。
 float glossMaskWeight(vec2 uv, float mode, float bands, float spacing, float width, float angle, float twist, float twistSeed, float offsetX, float offsetY, float viewX, float moireSum, float softness) {
-  // 平爆矩阵暂不支持作为蒙版（祖先槽位没有格子参数，UI 上也隐藏了该开关）：不裁切。
-  if (mode > 2.5) return 1.0;
   float d = glossDistance(uv, mode, bands, spacing, angle, twist, twistSeed, offsetX, offsetY, viewX) + moireSum * 0.08;
   return glossProfile(d, width, softness);
-}
-
-// 平爆（mode = 3）：卡面与「内层相似矩形」之间的连接线。
-//
-// - 卡内按 innerScale 等比缩小出一张相似矩形（x 按 aspect 校正，故与原卡同形），
-//   内框以内不出线；光线从卡边连到内框为止——是「往面放射」，不是汇聚到卡心；
-// - 连接线等角排布（rayCount 条），每条独立明暗（twinkle）；
-// - viewX（反射向量 x）驱动沿线亮斑游走、亮线扇面旋转：晃动卡牌时角度与光位随之变化。
-float glossMatrix(vec2 uv, float aspect, float innerScale, float rayCount, float rayWidth,
-                  float twinkle, float angle, float offsetX, float offsetY, float viewX) {
-  // 等比坐标：卡心为原点，卡边 = 1（x 按卡宽/卡高校正，内框因此是相似矩形）。
-  vec2 p = uv - 0.5 - vec2(offsetX, offsetY);
-  vec2 q = p / vec2(max(aspect, 1e-4) * 0.5, 0.5);
-  float r = max(abs(q.x), abs(q.y));
-  // 环带：内框以内不出线；卡边附近淡出（卡外由卡面圆角遮罩裁形）。
-  float ring = smoothstep(innerScale, innerScale + 0.02, r)
-             * (1.0 - smoothstep(0.985, 1.02, r));
-  float sector = 6.2831853 / max(rayCount, 1.0);
-  float a = atan(q.y, q.x) - radians(angle);
-  float lineNo = floor(a / sector + 0.5);
-  float da = abs(a / sector - lineNo);
-  float w = max(rayWidth, 1e-3);
-  float line = 1.0 - smoothstep(w * 0.35, w, da);
-  // 沿线的相对位置：0 = 内框端，1 = 卡边端。
-  float t = clamp((r - innerScale) / max(1.0 - innerScale, 1e-4), 0.0, 1.0);
-  // 沿线亮斑：随视角来回游走；每条线的相位由 lineNo 散列。
-  float dash = 0.5 + 0.5 * sin(t * 9.0 + hash21(vec2(lineNo, 7.7)) * 6.2831853 + viewX * 6.0);
-  // 朝内偏亮：内框端更亮，外端柔和收掉。
-  float inward = 0.55 + 0.45 * (1.0 - t);
-  // 亮线扇面：整组线的亮度随视角缓慢旋转，晃卡时亮线角度随之移动。
-  float fan = 0.6 + 0.4 * sin(lineNo * 2.0 + viewX * 5.0);
-  return line * ring * (0.35 + 0.65 * dash) * inward * mix(1.0, fan, clamp(twinkle, 0.0, 1.0));
 }
 
 // 光泽光带：把最多 GLOSS_MAX 条光带叠加到 [baseColor] 上并返回（多条相加 ⇒ 顺序无关，按数组
@@ -886,19 +847,10 @@ float glossMatrix(vec2 uv, float aspect, float innerScale, float rayCount, float
 //
 // 循环索引 g / i 都是本函数的局部循环变量（上界为常量），属 GLSL ES 1.00 的合法
 // constant-index-expression——**不能**改成入参下标，否则数组下标不再是常量表达式，编译不过。
-vec3 glossBands(vec3 baseColor, vec2 uv, float aspect, float moireSum, float viewX) {
+vec3 glossBands(vec3 baseColor, vec2 uv, float moireSum, float viewX) {
   vec3 rgb = baseColor;
   for (int g = 0; g < GLOSS_MAX; g++) {
     if (float(g) < uGlossCount && uGlossAsMask[g] < 0.5) {
-      // 平爆矩阵：亮点阵列直接加光，不走「距离 → 光带」的路径。
-      if (uGlossMode[g] > 2.5) {
-        float sparkle = glossMatrix(uv, aspect, uGlossInnerScale[g], uGlossRayCount[g],
-                                    uGlossRayWidth[g], uGlossTwinkle[g], uGlossAngle[g],
-                                    uGlossOffsetX[g], uGlossOffsetY[g], viewX);
-        float ga = uGlossAlpha[g];
-        rgb += uGlossColor[g] * sparkle * uGlossIntensity[g] * ga;
-        continue;
-      }
       float d = glossDistance(uv, uGlossMode[g], uGlossBands[g], uGlossSpacing[g], uGlossAngle[g], uGlossTwist[g], uGlossTwistSeed[g], uGlossOffsetX[g], uGlossOffsetY[g], viewX);
       d += moireSum * 0.08;
 

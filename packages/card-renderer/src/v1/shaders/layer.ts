@@ -377,7 +377,7 @@ void main() {
   // 颜色组：光泽往图层全息色上叠加光带（与卡面共用 GLSL_COMMON.glossBands，主色换成 holo）。
   // 切带取本目标的有效摩尔纹——uMoire* 数组已由 host 侧按「自身，为空则继承卡面」填好（§6.4）。
   // 该步在蒙版权重之前：光带随 holo 一起被下面的 alpha（含 mw）相乘，故光泽自动跟随图层蒙版。
-  holo = glossBands(holo, bUv, uAspect, moireSum, R.x);
+  holo = glossBands(holo, bUv, moireSum, R.x);
 
   // 内置蒙版启用时就不必采图：门控在前，省一次纹理取样。
   // 图蒙版按位移 / 缩放 / 旋转变换后采样；蒙版图没盖到的地方视为不裁切（maskInside = 0）。
@@ -448,7 +448,7 @@ ${ancestorEraseGLSL()}
     imgA = tex.a * inside * mw * uOpacity * card * ancestorClip * erase;
     imgC = tex.rgb;
     imgC *= relief * bumpShade;
-    imgC = glossBands(imgC, bUv, uAspect, moireSum, R.x);
+    imgC = glossBands(imgC, bUv, moireSum, R.x);
   }
 
   // 文字：与图片同构的一路 alpha。跟随图层：蒙版权重、不透明度、圆角、祖先裁剪与擦除都乘进去。
@@ -459,7 +459,7 @@ ${ancestorEraseGLSL()}
     textA = tx.a * mw * uOpacity * card * ancestorClip * erase;
     textC = tx.rgb;
     textC *= relief * bumpShade;
-    textC = glossBands(textC, bUv, uAspect, moireSum, R.x);
+    textC = glossBands(textC, bUv, moireSum, R.x);
   }
   // 作为蒙版：本层不出图（文字 / 图片 / 全息一起归零），但仍以字形 alpha 裁切子树。
   if (uTextAsMask > 0.5) {

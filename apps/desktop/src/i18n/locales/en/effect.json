@@ -73,11 +73,7 @@
     "asMask": "Use as mask",
     "offsetX": "Offset X",
     "offsetY": "Offset Y",
-    "softness": "Feather",
-    "innerScale": "Inner scale",
-    "rayCount": "Ray count",
-    "twinkle": "Brightness variance",
-    "rayWidth": "Ray width"
+    "softness": "Feather"
   },
   "maskPreset": {
     "label": "Procedural mask",
@@ -166,5 +162,5 @@
     "bumpLightColor": "Light color",
     "bumpInvert": "Invert bump"
   },
-  "pattern": { "parallel": "Parallel", "radial": "Radial", "rays": "Rays", "matrix": "Matrix" }
+  "pattern": { "parallel": "Parallel", "radial": "Radial", "rays": "Rays" }
 }

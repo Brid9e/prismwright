@@ -116,12 +116,6 @@ describe("LAYER_FRAGMENT 材质参数", () => {
   // 光泽是「颜色组」效果，作用于目标颜色。图层片元一度漏了这条通路——挂在图层上的光泽是空操作
   // （见 spec §6.3）。这里钉住图层确实把光泽叠到了全息色 holo 上：只 `toContain("glossBands(")`
   // 不够，那只证明共享函数被内联进来了，没证明 main 里调了它；故断言具体的调用式 `glossBands(holo,`。
-  it("平爆矩阵：声明格子参数并实现亮点阵列", () => {
-    expect(GLSL_COMMON).toContain("uniform float uGlossInnerScale[GLOSS_MAX];")
-    expect(GLSL_COMMON).toContain("float glossMatrix(")
-    expect(GLSL_COMMON).toContain("if (uGlossMode[g] > 2.5)")
-  })
-
   it("光泽接到图层：把光带叠到全息色 holo 上，并用有效摩尔纹切带", () => {
     expect(LAYER_FRAGMENT).toContain("glossBands(holo,")
     expect(LAYER_FRAGMENT).toMatch(/moireSliceSum\(vUv\)/)
@@ -349,8 +343,8 @@ describe("图层内容吃同一套颜色效果链", () => {
     expect(LAYER_FRAGMENT).toContain("layerContentRelief(bUv)")
     expect(LAYER_FRAGMENT).toContain("imgC *= relief * bumpShade;")
     expect(LAYER_FRAGMENT).toContain("textC *= relief * bumpShade;")
-    expect(LAYER_FRAGMENT).toContain("imgC = glossBands(imgC, bUv, uAspect, moireSum, R.x);")
-    expect(LAYER_FRAGMENT).toContain("textC = glossBands(textC, bUv, uAspect, moireSum, R.x);")
+    expect(LAYER_FRAGMENT).toContain("imgC = glossBands(imgC, bUv, moireSum, R.x);")
+    expect(LAYER_FRAGMENT).toContain("textC = glossBands(textC, bUv, moireSum, R.x);")
   })
 
   it("浮雕高度场只吃本层自有的摩尔纹", () => {

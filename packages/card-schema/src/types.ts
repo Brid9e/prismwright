@@ -76,15 +76,6 @@ export type MaskArrangement = "random" | "regular"
  */
 export type PatternMode = "parallel" | "radial" | "rays"
 
-/**
- * 光泽的光带形态：在三种通用方向模式之外，多一种 **matrix**（平爆矩阵）。
- *
- * `matrix` 不画连续光带，而是铺一层细密亮点阵列（带透视收敛、逐格随机闪烁），
- * 对应游戏王「平爆」（Normal Parallel）那种满版细闪。只有光泽用它——摩尔纹 / 渐变
- * 仍用 {@link PatternMode}。
- */
-export type GlossMode = PatternMode | "matrix"
-
 // ─────────────────────────────────────────────────────────────────────────────
 // 效果栈（Effect Stack）
 //
@@ -255,8 +246,8 @@ export interface MoireParams {
  * 时退化为改动前的单条斜光带。
  */
 export interface GlossParams {
-  /** 光带方向模式（见 {@link GlossMode}）。默认 `"parallel"`。 */
-  mode: GlossMode
+  /** 光带方向模式（见 {@link PatternMode}）。默认 `"parallel"`。 */
+  mode: PatternMode
   /** 光带 / 环 / 射线数量（整数 1–16）。默认 1。 */
   count: number
   /** 相邻条纹中心的间距（UV，0.02–2）。默认 0.5。射线模式下不参与计算。 */
@@ -306,19 +297,6 @@ export interface GlossParams {
    * 作为蒙版时，{@link asMask} 的覆盖率也用同一个剖面，故它同时决定蒙版边缘的软硬。
    */
   softness: number
-  /**
-   * 平爆（`mode = "matrix"`）的内框比例（0.05–0.95）。默认 0.3。
-   *
-   * 卡内有一张等比缩小的「相似矩形」，光线从卡边一路连到它为止（不再汇聚到卡心）。
-   * 只在矩阵模式参与计算；其余模式忽略，但字段恒有值（additive default，存量数据不必迁移）。
-   */
-  innerScale: number
-  /** 连接线的数量（8–360，整数）。默认 160。 */
-  rayCount: number
-  /** 光线粗细（相对一条线所在的角扇区，0.01–0.5）。默认 0.12。 */
-  rayWidth: number
-  /** 逐条亮度差异（0–1）：0 = 所有光线一样亮，1 = 差异最大。默认 0.5。 */
-  twinkle: number
 }
 
 /**

@@ -248,12 +248,11 @@ export function toUniforms(layer: Layer): LayerUniforms {
 
 
 /**
- * 图样方向模式 → 着色器整型码：0 = 平行，1 = 光环（同心环），2 = 射线，3 = 平爆矩阵。
+ * 图样方向模式 → 着色器整型码：0 = 平行，1 = 光环（同心环），2 = 射线。
  *
- * 着色器用 `float` 承载这一枚举（GLSL ES 1.00 无原生枚举），各处分支都按这些码值判断。
+ * 着色器用 `float` 承载这一枚举（GLSL ES 1.00 无原生枚举），各处分支都按这三个码值判断。
  * 集中在此换算，避免每个材质各写一遍三元链、彼此漂移；枚举新增取值时只改这一处。
- * `matrix` 只属于光泽（见 `GlossMode`），摩尔纹 / 渐变仍只会传 0–2。
  */
-export function patternModeCode(mode: PatternMode | "matrix"): number {
-  return mode === "parallel" ? 0 : mode === "radial" ? 1 : mode === "rays" ? 2 : 3
+export function patternModeCode(mode: PatternMode): number {
+  return mode === "parallel" ? 0 : mode === "radial" ? 1 : 2
 }

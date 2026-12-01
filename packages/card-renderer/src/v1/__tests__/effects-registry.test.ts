@@ -225,23 +225,6 @@ describe("EFFECT_REGISTRY", () => {
     }
   })
 
-  it("光泽的形态包含平爆矩阵，矩阵参数只在矩阵模式下出现", () => {
-    type Field = {
-      key: string
-      options?: readonly { value: string }[]
-      visibleWhen?: (p: { mode: string }) => boolean
-    }
-    const fields = EFFECT_REGISTRY.gloss.fields as readonly Field[]
-    const mode = fields.find((f) => f.key === "mode")
-    expect(mode?.options?.map((o) => o.value)).toEqual(["parallel", "radial", "rays", "matrix"])
-    for (const key of ["innerScale", "rayCount", "rayWidth", "twinkle"]) {
-      const field = fields.find((f) => f.key === key)
-      expect(field, key).toBeDefined()
-      expect(field?.visibleWhen?.({ mode: "matrix" })).toBe(true)
-      expect(field?.visibleWhen?.({ mode: "parallel" })).toBe(false)
-    }
-  })
-
   it("gloss 的宽度上限 1、位移 ±1（与 schema 一致）", () => {
     type SliderField = FieldDescriptor & { min: number; max: number; step: number }
     const byKey = Object.fromEntries(
@@ -274,11 +257,6 @@ describe("EFFECT_REGISTRY", () => {
         "offsetX",
         "offsetY",
         "softness",
-        // 平爆（mode = matrix）专用。
-        "innerScale",
-        "rayCount",
-        "rayWidth",
-        "twinkle",
       ],
       maskPreset: [
         "sides",
