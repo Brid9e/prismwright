@@ -64,11 +64,62 @@ export function ColorPicker({
   const [draft, setDraft] = useState(() => normalizeHexInput(value) ?? "")
   const [screenOpen, setScreenOpen] = useState(false)
   const dragging = useRef(false)
+  // 拖动色板 / 色相 / 透明度时按帧合并 onChange：高回报率鼠标一帧会发多次 pointermove，
+  // 逐次上抛会让 store 与渲染器在一帧里重复提交。局部 HSV 仍随每次移动更新（指针跟手）。
+  const frame = useRef<number | null>(null)
+  const pendingHex = useRef<string | null>(null)
+  const lastSent = useRef<string | null>(null)
+  const onChangeRef = useRef(onChange)
+  onChangeRef.current = onChange
+
+  function send(hex: string) {
+    if (hex === lastSent.current) return
+    lastSent.current = hex
+    onChangeRef.current(hex)
+  }
+
+  function schedule(hex: string) {
+    pendingHex.current = hex
+    if (frame.current !== null) return
+    frame.current = requestAnimationFrame(() => {
+      frame.current = null
+      const next = pendingHex.current
+      pendingHex.current = null
+      if (next !== null) send(next)
+    })
+  }
+
+  function cancelPending() {
+    if (frame.current !== null) {
+      cancelAnimationFrame(frame.current)
+      frame.current = null
+    }
+    pendingHex.current = null
+  }
+
+  /** 松手 / 定稿：立即补写窗口内的最后一个值。 */
+  function flush() {
+    if (frame.current !== null) {
+      cancelAnimationFrame(frame.current)
+      frame.current = null
+    }
+    const next = pendingHex.current
+    pendingHex.current = null
+    if (next !== null) send(next)
+  }
+
+  useEffect(
+    () => () => {
+      if (frame.current !== null) cancelAnimationFrame(frame.current)
+    },
+    [],
+  )
 
   // 外部值变化（拾色、撤销、换图层）时把内部状态拉回来；拖动期间不覆盖 HSV，避免回弹。
   // hex 文本始终跟随值更新，这样拖 SV 面板时输入框不会停在旧色值。
   useEffect(() => {
     setDraft(normalizeHexInput(value) ?? "")
+    lastSent.current = value
     if (dragging.current) return
     const next = seed(value)
     setHsv(next.hsv)
@@ -78,7 +129,7 @@ export function ColorPicker({
   function commit(nextHsv: Hsv, nextAlpha: number) {
     setHsv(nextHsv)
     setAlpha(nextAlpha)
-    onChange(hsvToHex(nextHsv, nextAlpha))
+    schedule(hsvToHex(nextHsv, nextAlpha))
   }
 
   function updateSv(event: PointerEvent<HTMLDivElement>) {
@@ -102,6 +153,7 @@ export function ColorPicker({
 
   function endSvDrag() {
     dragging.current = false
+    flush()
   }
 
   function onSvKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -128,10 +180,11 @@ export function ColorPicker({
       setDraft(normalizeHexInput(value) ?? "")
       return
     }
+    cancelPending()
     const next = seed(normalized)
     setHsv(next.hsv)
     setAlpha(next.alpha)
-    onChange(normalized)
+    send(normalized)
   }
 
   const displayHex = normalizeHexInput(value) ?? ""
@@ -213,6 +266,7 @@ export function ColorPicker({
                 step={1}
                 aria-label={t("colorPicker.hue")}
                 onValueChange={([h]) => commit({ ...hsv, h }, alpha)}
+                onValueCommit={flush}
                 className="relative flex h-control touch-none select-none items-center"
               >
                 <RadixSlider.Track className="color-hue-track relative h-control w-full grow overflow-hidden rounded-control">
@@ -228,6 +282,7 @@ export function ColorPicker({
                 disabled={!hasValue}
                 aria-label={t("colorPicker.alpha")}
                 onValueChange={([a]) => commit(hsv, a)}
+                onValueCommit={flush}
                 className="relative flex h-control touch-none select-none items-center disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <RadixSlider.Track
