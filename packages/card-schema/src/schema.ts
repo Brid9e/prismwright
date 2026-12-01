@@ -175,6 +175,13 @@ export const MaskArrangementSchema = z.enum(["random", "regular"])
 export const PatternModeSchema = z.enum(["parallel", "radial", "rays"])
 
 /**
+ * 光泽的形态枚举：通用三种 + 平爆矩阵（`matrix`）。
+ *
+ * 与着色器整型码 0/1/2/3 一一对应（见 `patternModeCode`）。
+ */
+export const GlossModeSchema = z.union([PatternModeSchema, z.literal("matrix")])
+
+/**
  * 渐变相位全局项的默认值：既作 `GradientParamsSchema` 各字段的 `.default()`，又作渲染器
  * 「无渐变效果」时的回落值。**单一来源**——两处若各写一份数字，迟早分叉。
  */
@@ -311,7 +318,7 @@ export const MoireParamsSchema = z.object({
 
 /** 光泽光带参数 schema（无 enabled）。 */
 export const GlossParamsSchema = z.object({
-  mode: PatternModeSchema.default("parallel"),
+  mode: GlossModeSchema.default("parallel"),
   // 上限 16 已确认：GLSL 里的定长循环上界即取这个数（见 base.ts）。
   count: z.number().int().min(1).max(16).default(1),
   spacing: z.number().min(0.02).max(2).default(0.5),
@@ -334,6 +341,11 @@ export const GlossParamsSchema = z.object({
   // 羽化：光带边缘从「宽度」往内渐隐的比例。1 = 从中心一路渐隐（改版前的画法，故取默认值，
   // 存量系列逐像素不变）；0 = 只剩 1e-4 的窄过渡，读作硬边。新增字段带默认值，不必升 schemaVersion。
   softness: z.number().min(0).max(1).default(1),
+  // 平爆专用参数（mode = "matrix"）：非矩阵模式忽略，默认值保证存量画面不变。
+  innerScale: z.number().min(0.05).max(0.95).default(0.3),
+  rayCount: z.number().int().min(8).max(360).default(160),
+  rayWidth: z.number().min(0.01).max(0.5).default(0.12),
+  twinkle: z.number().min(0).max(1).default(0.5),
 })
 
 /** 程序化蒙版（内置蒙版）参数 schema：`id` 必填非空（条目存在即引用某档预设）。 */
@@ -761,6 +773,8 @@ const _assertGradientParams: GradientParams = {} as z.infer<typeof GradientParam
 const _assertGradientParamsBack: z.infer<typeof GradientParamsSchema> = {} as GradientParams
 const _assertMoireParams: MoireParams = {} as z.infer<typeof MoireParamsSchema>
 const _assertMoireParamsBack: z.infer<typeof MoireParamsSchema> = {} as MoireParams
+const _assertGlossMode: import("./types.js").GlossMode = {} as z.infer<typeof GlossModeSchema>
+const _assertGlossModeBack: z.infer<typeof GlossModeSchema> = {} as import("./types.js").GlossMode
 const _assertGlossParams: GlossParams = {} as z.infer<typeof GlossParamsSchema>
 const _assertGlossParamsBack: z.infer<typeof GlossParamsSchema> = {} as GlossParams
 const _assertHoloGridParams: HoloGridParams = {} as z.infer<typeof HoloGridParamsSchema>
@@ -815,6 +829,8 @@ void [
   _assertGradientParamsBack,
   _assertMoireParams,
   _assertMoireParamsBack,
+  _assertGlossMode,
+  _assertGlossModeBack,
   _assertGlossParams,
   _assertGlossParamsBack,
   _assertHoloGridParams,

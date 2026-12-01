@@ -11,6 +11,24 @@ describe("EffectSchema", () => {
     expect(e.params).toMatchObject({ mode: "parallel" })
   })
 
+  it("光泽支持平爆矩阵（mode = matrix），并带齐矩阵参数默认值", () => {
+    const e = EffectSchema.parse({ kind: "gloss", id: "e1", params: { mode: "matrix" } })
+    expect(e.params).toMatchObject({
+      mode: "matrix",
+      innerScale: 0.3,
+      rayCount: 160,
+      rayWidth: 0.12,
+      twinkle: 0.5,
+    })
+  })
+
+  it("matrix 只属于光泽：摩尔纹 / 渐变仍拒绝该模式", () => {
+    expect(() => EffectSchema.parse({ kind: "moire", id: "m1", params: { mode: "matrix" } })).toThrow()
+    expect(() =>
+      EffectSchema.parse({ kind: "gradient", id: "g1", params: { mode: "matrix" } }),
+    ).toThrow()
+  })
+
   it("拒绝未知 kind", () => {
     expect(() => EffectSchema.parse({ kind: "bogus", id: "e1", params: {} })).toThrow()
   })

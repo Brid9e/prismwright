@@ -169,6 +169,12 @@ const MODE_OPTIONS: readonly FieldOption[] = [
   { value: "rays", labelKey: "pattern.rays" },
 ]
 
+/** 光泽专属：通用方向模式 + 平爆矩阵（`matrix` 只给光泽用）。 */
+const GLOSS_MODE_OPTIONS: readonly FieldOption[] = [
+  ...MODE_OPTIONS,
+  { value: "matrix", labelKey: "pattern.matrix" },
+]
+
 /** 调色板的合成方式：色带 / 内容着色（用内容自身颜色做 HSL 叠色）。 */
 const PALETTE_COMPOSITE_OPTIONS: readonly FieldOption[] = [
   { value: "palette", labelKey: "gradient.compositePalette" },
@@ -531,7 +537,48 @@ export const EFFECT_REGISTRY = {
     defaultParams: () => parseParams("gloss", {}),
     labelKey: "gloss.label",
     fields: [
-      { key: "mode", labelKey: "gloss.mode", type: "select", options: MODE_OPTIONS },
+      { key: "mode", labelKey: "gloss.mode", type: "select", options: GLOSS_MODE_OPTIONS },
+      // 平爆（mode = matrix）专用：卡边到内层相似矩形之间的连接线。其它模式整组隐藏。
+      {
+        key: "innerScale",
+        labelKey: "gloss.innerScale",
+        type: "slider",
+        min: 0.05,
+        max: 0.95,
+        step: 0.01,
+        precision: 2,
+        visibleWhen: (p) => p.mode === "matrix",
+      },
+      {
+        key: "rayCount",
+        labelKey: "gloss.rayCount",
+        type: "slider",
+        min: 8,
+        max: 360,
+        step: 1,
+        precision: 0,
+        visibleWhen: (p) => p.mode === "matrix",
+      },
+      {
+        key: "rayWidth",
+        labelKey: "gloss.rayWidth",
+        type: "slider",
+        min: 0.01,
+        max: 0.5,
+        step: 0.005,
+        precision: 3,
+        visibleWhen: (p) => p.mode === "matrix",
+      },
+      {
+        key: "twinkle",
+        labelKey: "gloss.twinkle",
+        type: "slider",
+        min: 0,
+        max: 1,
+        step: 0.01,
+        precision: 2,
+        visibleWhen: (p) => p.mode === "matrix",
+      },
       {
         key: "count",
         labelKey: "gloss.count",
@@ -540,6 +587,7 @@ export const EFFECT_REGISTRY = {
         max: 16,
         step: 1,
         precision: 0,
+        visibleWhen: (p) => p.mode !== "matrix",
       },
       {
         key: "spacing",
@@ -549,6 +597,7 @@ export const EFFECT_REGISTRY = {
         max: 2,
         step: 0.01,
         precision: 2,
+        visibleWhen: (p) => p.mode !== "matrix",
       },
       {
         key: "width",
@@ -558,6 +607,7 @@ export const EFFECT_REGISTRY = {
         max: 1,
         step: 0.005,
         precision: 3,
+        visibleWhen: (p) => p.mode !== "matrix",
       },
       {
         key: "angle",
@@ -567,7 +617,8 @@ export const EFFECT_REGISTRY = {
         max: 360,
         step: 1,
         precision: 0,
-        visibleWhen: (p) => p.mode === "parallel",
+        // 矩阵模式下 angle 是格子阵列的旋转角，同样有意义。
+        visibleWhen: (p) => p.mode === "parallel" || p.mode === "matrix",
       },
       {
         key: "twist",
@@ -577,6 +628,7 @@ export const EFFECT_REGISTRY = {
         max: 1,
         step: 0.01,
         precision: 2,
+        visibleWhen: (p) => p.mode !== "matrix",
       },
       // 扭转种子：决定「怎么转」——扭转中心与沿卡面的扭转率都由它派生（见着色器 twistPhase）。
       // 0 = 绕卡心匀速（旧行为）；换种子即换一副螺旋，扭转强度仍由上一项 twist 单独控制。
@@ -588,6 +640,7 @@ export const EFFECT_REGISTRY = {
         max: 1000000,
         step: 1,
         precision: 0,
+        visibleWhen: (p) => p.mode !== "matrix",
       },
       {
         key: "intensity",
@@ -603,7 +656,7 @@ export const EFFECT_REGISTRY = {
       { key: "color", labelKey: "gloss.color", type: "color", visibleWhen: (p) => !p.asMask },
       // 作为蒙版：光带场变成覆盖率、向下裁切子图层（与文字蒙版同义）。只在图层上显示——
       // 卡面没有子层可裁。
-      { key: "asMask", labelKey: "gloss.asMask", type: "switch", scope: "layer" },
+      { key: "asMask", labelKey: "gloss.asMask", type: "switch", scope: "layer", visibleWhen: (p) => p.mode !== "matrix" },
       // 整场平移（UV 域）：把光带（或它当蒙版时的窗口）挪到想要的落点。量程与刻纹的
       // offsetX / offsetY 同口径；缺省 0 = 钉在原位。
       {
@@ -633,6 +686,7 @@ export const EFFECT_REGISTRY = {
         max: 1,
         step: 0.01,
         precision: 2,
+        visibleWhen: (p) => p.mode !== "matrix",
       },
     ],
     packUniforms: (p: GlossParams): PackedUniforms => ({
@@ -648,6 +702,10 @@ export const EFFECT_REGISTRY = {
       offsetX: p.offsetX,
       offsetY: p.offsetY,
       softness: p.softness,
+      innerScale: p.innerScale,
+      rayCount: p.rayCount,
+      rayWidth: p.rayWidth,
+      twinkle: p.twinkle,
     }),
   },
   holoGrid: {

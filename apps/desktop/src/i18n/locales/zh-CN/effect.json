@@ -73,7 +73,11 @@
     "asMask": "作为蒙版",
     "offsetX": "偏移 X",
     "offsetY": "偏移 Y",
-    "softness": "羽化"
+    "softness": "羽化",
+    "innerScale": "内框比例",
+    "rayCount": "线条数量",
+    "twinkle": "亮度差异",
+    "rayWidth": "光线粗细"
   },
   "maskPreset": {
     "label": "程序化蒙版",
@@ -162,5 +166,5 @@
     "bumpLightColor": "光照颜色",
     "bumpInvert": "反转法线"
   },
-  "pattern": { "parallel": "平行", "radial": "光环", "rays": "放射" }
+  "pattern": { "parallel": "平行", "radial": "光环", "rays": "放射", "matrix": "平爆" }
 }
