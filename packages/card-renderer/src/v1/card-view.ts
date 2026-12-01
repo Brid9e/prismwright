@@ -284,6 +284,35 @@ export function createCardView(opts: CardViewOptions): CardView {
 
   /** 重建代际：仅让最新一次 rebuild 落地，丢弃被取代的那一次（防并发叠加图层）。 */
   let rebuildGen = 0
+  /** 是否有一轮重建在跑；期间的新请求只置位排队，不并发开跑。 */
+  let rebuilding = false
+  /** 进行中又收到了更新：当前轮结束后用最新的 card 再重建一次。 */
+  let rebuildQueued = false
+
+  /**
+   * 串行重建：连续拖动（参数每帧都在变）时不再并发堆叠 rebuild，只保证最后落地的
+   * 是最新一次数据。纹理有缓存，重建本身不贵；贵的是同一帧里跑好几轮。
+   */
+  function requestRebuild(): void {
+    if (rebuilding) {
+      rebuildQueued = true
+      return
+    }
+    rebuilding = true
+    void drainRebuilds()
+      .catch((err) => console.error("[card-renderer] 重建失败", err))
+      .finally(() => {
+        rebuilding = false
+        if (rebuildQueued && !disposed) requestRebuild()
+      })
+  }
+
+  async function drainRebuilds(): Promise<void> {
+    do {
+      rebuildQueued = false
+      await rebuild()
+    } while (rebuildQueued && !disposed)
+  }
 
   /**
    * 建一面卡的全部材质与网格（卡面 / 蒙版 / 擦除、底色材质、逐图层材质）。
@@ -748,13 +777,14 @@ export function createCardView(opts: CardViewOptions): CardView {
   }
 
   resize()
-  void rebuild()
-    .then(() => {
+  rebuilding = true
+  void drainRebuilds()
+    .catch((err) => console.error("[card-renderer] 初次构建失败", err))
+    .finally(() => {
+      rebuilding = false
       if (!disposed) raf = requestFrame(loop)
-    })
-    .catch((err) => {
-      console.error("[card-renderer] 初次构建失败", err)
-      if (!disposed) raf = requestFrame(loop)
+      // 首次构建期间就收到了更新：继续用最新数据重建，再进入渲染循环。
+      if (rebuildQueued && !disposed) requestRebuild()
     })
 
   /** 侧壁网格的几何与两块材质一起释放（换圆角、销毁都走这里）。 */
@@ -765,14 +795,14 @@ export function createCardView(opts: CardViewOptions): CardView {
 
   return {
     update(next: CardFace) {
-      // 参数级更新可增量；图层数量/顺序变化则重建（此处简化：始终重建，正确优先）。
+      // 材质参数在构造时写入，故更新走重建；连续更新由 requestRebuild 串行合并，
+      // 不会在同一帧里堆叠多轮。玻璃参数可直接就地写。
       card = next
       frontGlassMat.uniforms.uStrength.value = next.glassStrength
       frontGlassMat.uniforms.uRoughness.value = next.glassRoughness
       frontGlassMat.uniforms.uTint.value.set(next.glassTint)
       frontGlassMesh.visible = next.finish === "glass"
-      // 与初次构建一致地兜住失败，避免资源解析异常变成未处理的 rejection。
-      void rebuild().catch((err) => console.error("[card-renderer] 重建失败", err))
+      requestRebuild()
     },
     clearTilt() {
       // 复位到「当前朝向的静止位」，不会把卡翻过去。
@@ -822,7 +852,7 @@ export function createCardView(opts: CardViewOptions): CardView {
       if (next) liveLayerErase.set(layerId, next)
       else liveLayerErase.delete(layerId)
       // 重建材质以换绑 sampler（纹理对象本身不重建，故开销只在材质构造与一次渲染）。
-      void rebuild().catch((err) => console.error("[card-renderer] 擦除图切换失败", err))
+      requestRebuild()
     },
     refreshErase() {
       // 画布内容变了：让 three 重新上传这张纹理，并请求一帧。绘画期间调用方逐笔调用。
@@ -841,7 +871,7 @@ export function createCardView(opts: CardViewOptions): CardView {
       if (erasePreviewEnabled === enabled) return
       erasePreviewEnabled = enabled
       // 与 setEraseTexture 同理：uniform 在材质构造时写入，改开关要重建材质。
-      void rebuild().catch((err) => console.error("[card-renderer] 擦除辅助显示切换失败", err))
+      requestRebuild()
     },
     dispose() {
       disposed = true

@@ -8,6 +8,7 @@
  * 这类参数传 `onCommit`：拖动期间只走 `onChange`（调用方自己暂存草稿），
  * 松手或数字框提交时才走 `onCommit` 落到数据上。
  */
+import { useEffect, useRef } from "react"
 import * as RadixSlider from "@radix-ui/react-slider"
 import { RotateCcw } from "lucide-react"
 import { NumberField } from "./NumberField"
@@ -60,11 +61,55 @@ export function Slider({
   defaultValue,
   resetLabel,
 }: SliderProps) {
-  /** 数字框与复位本身就是「定稿」动作：两个回调一起走。 */
-  function commit(value: number) {
-    onChange(value)
-    onCommit?.(value)
+  // 拖动时按帧合并：高回报率鼠标一帧能产生多次 pointermove，逐次上抛会让 store / 渲染器
+  // 在一帧里重复提交。rAF 把一帧内的多次移动压成一次，松手时再立即补写最终值。
+  const frame = useRef<number | null>(null)
+  const pending = useRef<number | null>(null)
+  const lastSent = useRef<number | null>(null)
+  const onChangeRef = useRef(onChange)
+  const onCommitRef = useRef(onCommit)
+  onChangeRef.current = onChange
+  onCommitRef.current = onCommit
+
+  function send(next: number) {
+    if (next === lastSent.current) return
+    lastSent.current = next
+    onChangeRef.current(next)
   }
+
+  function schedule(next: number) {
+    pending.current = next
+    if (frame.current !== null) return
+    frame.current = requestAnimationFrame(() => {
+      frame.current = null
+      const value = pending.current
+      pending.current = null
+      if (value !== null) send(value)
+    })
+  }
+
+  /** 数字框 / 复位 / 松手：立即写最终值并触发定稿回调。 */
+  function commit(value: number) {
+    if (frame.current !== null) {
+      cancelAnimationFrame(frame.current)
+      frame.current = null
+    }
+    pending.current = null
+    send(value)
+    onCommitRef.current?.(value)
+  }
+
+  // 外部值（撤销 / 复位 / 换图层）变化时同步基准，避免「拖回旧值却被去重跳过」。
+  useEffect(() => {
+    if (value !== lastSent.current) lastSent.current = value
+  }, [value])
+
+  useEffect(
+    () => () => {
+      if (frame.current !== null) cancelAnimationFrame(frame.current)
+    },
+    [],
+  )
 
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2">
@@ -75,8 +120,8 @@ export function Slider({
         step={step}
         disabled={disabled}
         aria-label={ariaLabel}
-        onValueChange={([v]) => onChange(v)}
-        onValueCommit={([v]) => onCommit?.(v)}
+        onValueChange={([v]) => schedule(v)}
+        onValueCommit={([v]) => commit(v)}
         // 禁用态靠整条 Root 降透明度 + 禁止光标体现。Radix 把 Track / Range / Thumb 都渲染成
         // `<span>`，`:disabled` 伪类对它们无效（`disabled:` 变体会失配、形同虚设），故这两样都提到
         // Root 一层统一处理。

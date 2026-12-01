@@ -10,12 +10,13 @@
  * - 变更与历史：`commit()` 提交变更，及其撤销 / 重做（后续任务）。
  *
  * 状态设计要点：
- * - `pack` 是不可变替换：每次变更整体替换为新对象（结构共享由调用方 `commit` 负责深拷贝），
+ * - `pack` 是不可变替换：`commit` 走 immer 的结构共享（只复制被改到的路径），
  *   这样 React 依赖引用比较即可精准重渲染，撤销栈也能直接保存历史引用；
  * - 撤销/重做用两个快照栈 `past` / `future` 表达，栈内元素是**旧引用**而非深拷贝；
  * - 所有写盘动作都是「先改内存、再异步落盘」，失败只标记 `error`，不丢弃内存数据，
  *   避免用户编辑成果因一次磁盘故障而丢失。
  */
+import { current, isDraft, produce, setAutoFreeze } from "immer"
 import { create } from "zustand"
 import {
   ancestorChain,
@@ -794,11 +795,14 @@ type PackStoreData = Pick<
  * @param name - 根的图层名（复制体取一个新的默认名）；子层沿用各自原名。
  */
 function cloneLayerDeep(layer: Layer, name: string): Layer {
+  // `layer` 可能是 immer 草稿（在 commit recipe 里调用）：structuredClone 克隆不了代理，
+  // 先经 current() 取回普通对象。
+  const plain = isDraft(layer) ? current(layer) : layer
   return {
-    ...structuredClone(layer),
+    ...structuredClone(plain),
     id: newId(),
     name,
-    children: layer.children.map((c) => cloneLayerDeep(c, c.name)),
+    children: plain.children.map((c) => cloneLayerDeep(c, c.name)),
   }
 }
 
@@ -882,6 +886,10 @@ let saveQueue: Promise<void> = Promise.resolve()
  * 通过 zustand 的 `create` 生成：组件用 `usePackStore(selector)` 订阅，
  * 非 React 代码用 `usePackStore.getState()` 读写。
  */
+// 保持既有语义：store 里的对象是可变的普通对象（此前 structuredClone 也产出可写副本）。
+// 冻结只会在「谁偷偷改了 state」时抛异常，与本次性能优化无关。
+setAutoFreeze(false)
+
 export const usePackStore = create<PackStoreState>()((set, get) => ({
   ...createInitialState(),
 
@@ -1040,10 +1048,11 @@ export const usePackStore = create<PackStoreState>()((set, get) => ({
     // 先取提交时间：既用于合并窗口判定，也作为本次 updatedAt 的基准。
     const now = opts?.now ?? Date.now()
 
-    // 深拷贝草稿：让 recipe 的就地改写与历史快照、订阅方持有的旧对象彻底隔离，
-    // 从而保证每次提交都产出全新的不可变快照（引用比较即能识别变化）。
-    const draft = structuredClone(state.pack)
-    recipe(draft)
+    // 结构共享：immer 只复制被 recipe 改到的路径，不再整包深拷贝。
+    // 拖滑杆这类高频提交因此从 O(系列大小) 降到 O(改动路径)。
+    const draft = produce(state.pack, (d) => {
+      recipe(d)
+    })
 
     // updatedAt 严格单调递增：直接把 `now` 与 `previous.updatedAt` 比较并由较大者 +1ms 定值，
     // 这样即使注入的 `now` 落后于上一条（时钟回拨 / 测试注入的历史时间戳）也不会倒退，
