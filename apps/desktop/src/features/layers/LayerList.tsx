@@ -341,7 +341,7 @@ export function LayerList({ face, faceRef }: { face: CardFace; faceRef: FaceRef 
       </div>
       {/* 纵向滚动的树列表同样不该出现横向滚动条（行内文本已 `truncate`）：只放开 y、裁掉 x，
           避免极窄栏 + 深层嵌套时挤出一条横向滚动条。滚动条走覆盖式。 */}
-      <ScrollArea className="min-h-0 flex-1 bg-sunken">
+      <ScrollArea className="min-h-0 flex-1 bg-sunken" viewportClassName="pt-1">
         <LayerTree
           rows={rows}
           onSelect={handleSelect}
