@@ -29,12 +29,16 @@ Prismwright 是一款本地优先的开源卡牌系列编辑器：导入卡面�
 
 ```bash
 pnpm install
+pnpm -F @prismwright/renderer build   # 首次：构建共享渲染器，产出 dist/
 pnpm dev          # 启动 Tauri 桌面端
 pnpm dev:web      # 只在浏览器里跑前端
 pnpm test         # 全部单元测试
 pnpm lint
 pnpm typecheck
 ```
+
+`@prismwright/renderer` 是以 `dist/` 产物被引用的，而 `dist/` 不入库，所以全新 clone
+后必须先构建一次；`dev`、`test`、`typecheck` 都依赖它。
 
 ## 构建
 

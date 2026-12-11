@@ -7,8 +7,8 @@
  * 交通灯仍由系统画在左上角，本组件在左侧留出空位让开它们。平台判定与理由见 `app/platform.ts`。
  *
  * 形态（见设计文档 §7.1）：一块 46 高、panel 圆角的浮层面板，浮在窗口底色上。
- *   左：品牌锁形 + 菜单（仅 Windows）
- *   中：卡片名 — 系列名（无系列时留空）
+ *   左：菜单（仅 Windows）；macOS 留空让开交通灯
+ *   中：品牌锁形 + 卡片名 — 系列名（无标题时只居中 logo）
  *   右：撤销 / 重做 · 保存状态 · 布局 · 导出 · 设置 · 窗口控件
  *
  * 整条是拖拽区：外层栅格与**左右两列的留白**都各自带 `data-tauri-drag-region`。Tauri 的拖拽
@@ -41,10 +41,7 @@ import { SettingsButton } from "./SettingsButton"
 import { WindowControls } from "./WindowControls"
 import { titlebarText } from "./titleText"
 
-/** 交通灯让位的宽度（CSS 像素）：macOS 三个交通灯加左侧留白的经验宽度（相对窗口左缘）。 */
-const TRAFFIC_LIGHT_GAP = 76
-
-/** 标题栏形态。`minimal` 专供起始屏：透明的拖拽条上只留设置图标。 */
+/** 标题栏形态。`minimal` 专供起始屏：透明的拖拽条上居中一个品牌 logo，右上角留设置图标。 */
 export type TitleBarVariant = "full" | "minimal"
 
 /**
@@ -133,7 +130,7 @@ export function TitleBar({
   const minimal = variant === "minimal"
 
   const card = findCard(pack, selectedCardId)
-  // 有系列才拼标题文字；无系列时中间留空。
+  // 有系列才拼标题文字；无系列时中列只剩居中 logo。
   const text = pack
     ? titlebarText({
         cardName: card ? displayCardName(card, tCard) : null,
@@ -141,9 +138,14 @@ export function TitleBar({
       })
     : null
 
-  // 交通灯让位只在「macOS 且真有桌面壳」时给：dev:web 的浏览器里没有交通灯，留空槽反而
-  // 突兀。空槽把左列内容整体右推，保证标题与品牌都压不到交通灯上。
-  const gap = platform === "macos" && hasTauriEnv()
+  // 品牌锁形：居中放在标题前，无标题时单独居中。`pointer-events-none` 保证按住它能拖窗。
+  const brandMark = (
+    <PrismwrightLogoSmall
+      className="pointer-events-none h-4 w-auto shrink-0 text-foreground"
+      role="img"
+      aria-label={tc("app.name")}
+    />
+  )
   // 右侧窗口按钮只在 Windows 且有壳时出现。没有它时布局图标就是最右元素，要给条尾巴的
   // 内边距，免得贴着窗口边框；有窗口按钮时则由它们贴边（系统按钮本就该顶到边）。
   const showWindowControls = platform === "windows" && hasTauriEnv()
@@ -162,30 +164,21 @@ export function TitleBar({
         showWindowControls ? "pl-2 pr-0" : "px-2"
       }`}
     >
+      {/* 左列：Windows 放自绘菜单条；macOS 留空，让开系统交通灯。品牌 logo 已移到中列。 */}
       <div data-tauri-drag-region className="flex min-w-0 items-center gap-2 pl-1">
-        {!minimal && (
-          <>
-            {/* 交通灯让位放在左列内部而不是整条栅格上：加在栅格上会把中列标题整体右推。 */}
-            {gap && <div data-tauri-drag-region className="shrink-0" style={{ width: TRAFFIC_LIGHT_GAP }} />}
-            {/* 品牌标记：左上角只放 logo，不再跟拉丁字标（应用名由 aria-label 报出）。 */}
-            <PrismwrightLogoSmall
-              className="h-4 w-auto shrink-0 text-foreground"
-              role="img"
-              aria-label={tc("app.name")}
-            />
-            {platform === "windows" && <MenuBar />}
-          </>
-        )}
+        {!minimal && platform === "windows" && <MenuBar />}
       </div>
-      {/* 中列。起始屏（minimal）留空占位以维持三列栅格；有系列时显示「卡片名 — 系列名」。
-          `pointer-events-none` 让按住标题能拖窗；`select-none` 明确禁止标题被选中/复制。 */}
+      {/* 中列：品牌 logo 在标题前，整体水平居中。无标题（起始屏 / 设置页 / 无系列）时只居中
+          logo。`pointer-events-none` 让按住这片能拖窗；`select-none` 禁止标题被选中/复制。 */}
       {minimal ? (
-        // 起始屏中列是块空 div：它自己就是这片空白的命中目标，故必须自带拖拽属性，否则整条
-        // 正中那片是死区。有系列时中列 pointer-events-none、事件穿透落在外层栅格上。
-        <div data-tauri-drag-region />
+        // 起始屏中列仍是拖拽区（自己带属性，否则正中是死区），里面居中一颗 logo。
+        <div data-tauri-drag-region className="flex items-center justify-center px-2">
+          {brandMark}
+        </div>
       ) : (
         <div className="pointer-events-none flex min-w-0 select-none items-center justify-center gap-1.5 px-2 text-center text-body text-muted">
-          {text !== null && <span className="min-w-0 truncate">{text}</span>}
+          {brandMark}
+          {text !== null && !settingsOpen && <span className="min-w-0 truncate">{text}</span>}
         </div>
       )}
       {/* 右侧动作组。设置图标常驻；编辑动作只在有系列、且不在设置里时出现。 */}
