@@ -759,6 +759,19 @@ export interface PackStoreState {
    * @returns 新卡片的 ID；当前没有打开系列时返回 `null`。
    */
   importCard: (card: Card, hidden: boolean) => string | null
+  /**
+   * 用一份卡面替换现有卡片的视觉内容（模板套用）。
+   *
+   * 保留 `id` / `num` / `name` / `notes` / `rarity`，只写入 `CardFace` 的七个字段；
+   * 传入的图层会被整棵重编 ID（与 `importCard` / `duplicateCard` 同一规则）。一次
+   * `commit`，可撤销。素材落盘由调用方（`features/templates/templates.ts`）在调用前完成。
+   *
+   * 若当前选中的图层在新卡面里已不存在，清空选择；不改变 `selectedCardId`。
+   *
+   * @param cardId - 目标卡片 ID（普通列表或隐藏列表）。
+   * @param face - 已改写资源路径的卡面。
+   */
+  replaceCardFace: (cardId: string, face: CardFace) => void
 }
 
 /**
@@ -1980,6 +1993,41 @@ export const usePackStore = create<PackStoreState>()((set, get) => ({
     })
     set({ selectedCardId: copy.id, selectedLayerId: null, selectedLayerIds: [] })
     return copy.id
+  },
+
+  replaceCardFace: (cardId, face) => {
+    const { pack } = get()
+    if (!pack) return
+    // 找不到卡：安静无操作，不写一条什么都没改的历史。
+    if (!findCard(pack, cardId)) return
+
+    // 先按新卡面整棵重编图层 ID：外来图层可能与系列内其它卡共享 id。
+    const layers = face.layers.map((layer) => cloneLayerDeep(layer, layer.name))
+
+    get().commit((d) => {
+      const target = [...d.cards, ...d.hiddenCards].find((c) => c.id === cardId)
+      if (!target) return
+      target.baseColor = face.baseColor
+      target.finish = face.finish
+      target.glassStrength = face.glassStrength
+      target.glassRoughness = face.glassRoughness
+      target.glassTint = face.glassTint
+      target.cornerRadius = face.cornerRadius
+      target.layers = layers
+    })
+
+    // 选中的图层若在新卡面里不存在，清空 / 改选剩余项，避免右栏挂着一个已消失的层。
+    const { selectedLayerIds, selectedLayerId } = get()
+    const kept = selectedLayerIds.filter((id) => findLayerById(layers, id) !== null)
+    if (
+      kept.length !== selectedLayerIds.length ||
+      (selectedLayerId !== null && !kept.includes(selectedLayerId))
+    ) {
+      set({
+        selectedLayerIds: kept,
+        selectedLayerId: kept[kept.length - 1] ?? null,
+      })
+    }
   },
 }))
 
