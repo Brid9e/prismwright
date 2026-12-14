@@ -40,6 +40,8 @@ pub fn run() {
             commands::read_file_bytes,
             commands::list_imported_themes,
             commands::install_theme,
+            commands::list_template_ids,
+            commands::delete_template,
             screen_pick::capture_screen_png,
             bundle::bundle_export,
             bundle::bundle_inspect,

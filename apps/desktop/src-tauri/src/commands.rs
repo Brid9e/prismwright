@@ -553,6 +553,84 @@ pub fn install_theme(app: AppHandle, id: String, contents: String) -> Result<(),
     write_text_file_atomic(dir.join(name).to_string_lossy().to_string(), contents)
 }
 
+/// 应用数据目录下的 `templates/` 子目录（**不**创建；写盘时由前端 `ensure_dir` 建）。
+fn templates_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let base = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| format!("取应用数据目录失败: {e}"))?;
+    Ok(base.join("templates"))
+}
+
+/// 模板 id 校验：只允许 ASCII 字母、数字、连字符，长度 1–64。
+///
+/// 模板目录名直接由 id 拼出，必须先挡住 `..` / 路径分隔符 / 空格等越界输入。
+fn valid_template_id(id: &str) -> Result<(), String> {
+    let ok = !id.is_empty()
+        && id.len() <= 64
+        && id
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'-');
+    if !ok {
+        return Err(format!("模板 id 非法: {id}"));
+    }
+    Ok(())
+}
+
+/// 读取模板目录下的子目录名：只收合法 id、跳过 `.` 开头的隐藏项，排序后返回。
+///
+/// 目录不存在视为空列表；单项读不出来则跳过——一个坏目录不该瘫掉整个列表。
+fn read_template_ids(dir: &Path) -> Vec<String> {
+    if !dir.is_dir() {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    let entries = match fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(_) => return Vec::new(),
+    };
+    for entry in entries {
+        let entry = match entry {
+            Ok(entry) => entry,
+            Err(_) => continue,
+        };
+        let name = entry.file_name().to_string_lossy().to_string();
+        if name.starts_with('.') || !entry.path().is_dir() {
+            continue;
+        }
+        if valid_template_id(&name).is_ok() {
+            out.push(name);
+        }
+    }
+    out.sort();
+    out
+}
+
+/// 列出应用数据目录 `templates/` 下的模板目录名（排序）。
+///
+/// # 错误
+/// - 取应用数据目录失败时返回错误。
+#[tauri::command]
+pub fn list_template_ids(app: AppHandle) -> Result<Vec<String>, String> {
+    Ok(read_template_ids(&templates_dir(&app)?))
+}
+
+/// 删除一个模板目录。
+///
+/// 先校验 id；目录不存在视为成功（幂等）。
+///
+/// # 错误
+/// - id 非法、取应用数据目录失败、删除失败时返回错误。
+#[tauri::command]
+pub fn delete_template(app: AppHandle, id: String) -> Result<(), String> {
+    valid_template_id(&id)?;
+    let dir = templates_dir(&app)?.join(&id);
+    if !dir.exists() {
+        return Ok(());
+    }
+    fs::remove_dir_all(&dir).map_err(|e| format!("删除模板失败: {e}"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -755,5 +833,41 @@ mod theme_tests {
         assert_eq!(names, vec!["a.json", "b.json"]);
 
         fs::remove_dir_all(&dir).ok();
+    }
+
+    /// 模板 id 与主题 id 同款校验：允许 ASCII 字母/数字/连字符，挡住越界写法。
+    #[test]
+    fn template_id_accepts_uuid_and_rejects_traversal() {
+        assert!(valid_template_id("3f1c0f0e-3b8c-4d1f-9d0a-2b7f5e6c8a11").is_ok());
+        assert!(valid_template_id("AbC123").is_ok());
+        for bad in ["", "../evil", "a/b", "has space", "a.b", "中文"] {
+            assert!(valid_template_id(bad).is_err(), "应拒绝 id: {bad}");
+        }
+        assert!(valid_template_id(&"a".repeat(65)).is_err());
+    }
+
+    /// 列模板目录只收合法目录：跳过隐藏目录、文件与非法名，结果排序。
+    #[test]
+    fn read_template_ids_keeps_valid_dirs_only() {
+        let dir = std::env::temp_dir().join(format!("prismwright-templates-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(dir.join("abc-123")).unwrap();
+        fs::create_dir_all(dir.join("AAA")).unwrap();
+        fs::create_dir_all(dir.join(".hidden")).unwrap();
+        fs::write(dir.join("file.txt"), "x").unwrap();
+        fs::create_dir_all(dir.join("bad name")).unwrap();
+
+        let ids = read_template_ids(&dir);
+        assert_eq!(ids, vec!["AAA".to_string(), "abc-123".to_string()]);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    /// 模板目录不存在时列目录返回空。
+    #[test]
+    fn read_template_ids_missing_dir_is_empty() {
+        let dir = std::env::temp_dir().join(format!("prismwright-no-templates-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        assert!(read_template_ids(&dir).is_empty());
     }
 }
