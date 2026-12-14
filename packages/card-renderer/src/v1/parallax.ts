@@ -1,22 +1,32 @@
 /**
  * 图层视差 / 距离感的纯数学（零 three 依赖，交互视图与帧渲染器共用）。
  *
- * 数值与 `tools/layer-parallax-preview.html` 对齐：
- * - 倾斜归一化：0.25 rad（≈14°）为 1，更大的倾斜饱和到 ±1；
- * - 视差位移（UV，按卡宽 / 卡高比例）：x 方向 28px/480、y 方向 18px/672（在 demo 的 480×672 卡上）；
+ * 位移幅度与 `tools/layer-parallax-preview.html` 对齐（满幅位移 28/480、18/672）；
+ * 但归一化不再在 14° 处封顶——整个可倾斜范围（±TILT_MAX，50°）内都连续变化，
+ * 倾斜越大视差越大，不会转着转着突然停住。
+ * - 倾斜映射：`sin(tilt) / sin(TILT_MAX)`（透视下深度不同层的相对横移随旋转角的正弦增长，
+ *   全程单调、无平台）；
  * - 距离缩放：1 + distance * 0.12（−1..1 → 0.88..1.12）。
  */
+import { TILT_MAX } from "./tilt"
 
-/** 视差归一化用的倾角上限（弧度，≈14°）；demo 的最大倾斜。 */
-export const PARALLAX_TILT_NORM = 0.25
-/** 视差在满幅（tilt 归一化 1）时的水平位移（占卡宽）。 */
+/** 视差归一化用的最大倾角（弧度，= 卡面可倾斜上限 50°）。 */
+export const PARALLAX_TILT_NORM = TILT_MAX
+/** 视差在最大倾角时的水平位移（占卡宽）。 */
 export const PARALLAX_SHIFT_X = 28 / 480
-/** 视差在满幅时的垂直位移（占卡高）。 */
+/** 视差在最大倾角时的垂直位移（占卡高）。 */
 export const PARALLAX_SHIFT_Y = 18 / 672
 /** 距离感满幅（distance ±1）时的缩放增量。 */
 export const PARALLAX_SCALE = 0.12
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v))
+const SIN_MAX = Math.sin(PARALLAX_TILT_NORM)
+
+/** 把倾角角映射到 [-1, 1]：±TILT_MAX → ±1，区间内随角度单调增长（正弦曲线）。 */
+function normalizeTilt(angle: number): number {
+  const a = clamp(angle, -PARALLAX_TILT_NORM, PARALLAX_TILT_NORM)
+  return Math.sin(a) / SIN_MAX
+}
 
 export interface ParallaxTilt {
   x: number
@@ -26,12 +36,12 @@ export interface ParallaxTilt {
 /**
  * 视差位移（内容 UV 的平移量，x = 卡宽比例、y = 卡高比例、y 向上）。
  *
- * 与 demo 的手感一致：卡牌朝某方向倾斜，正视差的层朝同一方向移动；负视差反向。
+ * 卡牌朝某方向倾斜，正视差的层朝同一方向移动；负视差反向。整个倾斜范围内都连续移动。
  * `tilt` 是 app 的旋转角（弧度，x 绕 X 轴 / y 绕 Y 轴；翻面时 y 已减去静止角）。
  */
 export function parallaxOffset(tilt: ParallaxTilt, parallax: number): [number, number] {
-  const nx = clamp(tilt.y / PARALLAX_TILT_NORM, -1, 1)
-  const ny = clamp(tilt.x / PARALLAX_TILT_NORM, -1, 1)
+  const nx = normalizeTilt(tilt.y)
+  const ny = normalizeTilt(tilt.x)
   return [nx * parallax * PARALLAX_SHIFT_X, -ny * parallax * PARALLAX_SHIFT_Y]
 }
 

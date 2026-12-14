@@ -37,8 +37,9 @@
 
 ## 4. 行为与数值（对齐 demo）
 
-- 归一化倾斜：`nx = clamp(tiltY / 0.25, -1, 1)`、`ny = clamp(tiltX / 0.25, -1, 1)`（0.25 rad ≈
-  demo 的最大 14°；更大的倾斜饱和）。
+- 归一化倾斜：`nx = sin(clamp(tiltY, ±TILT_MAX)) / sin(TILT_MAX)`、`ny` 同理（`TILT_MAX` = 50°，
+  即卡面可倾斜上限）。整个倾斜范围内随角度单调增长，不在 14° 处提前封顶；只有达到最大倾角才封顶。
+  位移幅度仍对齐 demo：最大倾角时水平 28/480、垂直 18/672。
 - 位移（UV，卡宽/卡高比例）：
   `offset = vec2(nx * parallax * 28/480, -ny * parallax * 18/672)`。
   demo 里指针/卡片倾斜方向与 app 的 tilt 符号对上：app 拖右 → `tilt.y` 正 → 内容向右；

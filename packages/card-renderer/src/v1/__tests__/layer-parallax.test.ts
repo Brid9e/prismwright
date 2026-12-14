@@ -16,8 +16,8 @@ import { LAYER_FRAGMENT } from "../shaders/layer"
 import { createLayerMaterial } from "../materials/layer-material"
 
 describe("视差纯数学", () => {
-  it("常量与 demo 对齐", () => {
-    expect(PARALLAX_TILT_NORM).toBe(0.25)
+  it("常量与 demo 对齐：最大倾角 = 卡面可倾斜上限（50°），满幅位移对齐 demo", () => {
+    expect(PARALLAX_TILT_NORM).toBeCloseTo((50 * Math.PI) / 180, 8)
     expect(PARALLAX_SHIFT_X).toBeCloseTo(28 / 480, 8)
     expect(PARALLAX_SHIFT_Y).toBeCloseTo(18 / 672, 8)
     expect(PARALLAX_SCALE).toBeCloseTo(0.12, 8)
@@ -33,9 +33,23 @@ describe("视差纯数学", () => {
     expect(parallaxOffset({ x: 0.5, y: 0 }, 0.5)[0]).toBe(0)
   })
 
-  it("超过归一化倾角后饱和；负视差反向；0 视差恒为 0", () => {
-    expect(parallaxOffset({ x: 0, y: 1 }, 1)[0]).toBeCloseTo(PARALLAX_SHIFT_X, 6)
-    expect(parallaxOffset({ x: 0, y: 1 }, -1)[0]).toBeCloseTo(-PARALLAX_SHIFT_X, 6)
+  it("整个倾斜范围内持续推进（超过 14° 仍在动）；仅到最大倾角封顶", () => {
+    const y = (t: number) => parallaxOffset({ x: 0, y: t }, 1)[0]
+    // 旧版在 0.25 rad 就停了；现在 0.25 → 0.5 → 0.8 逐步增大。
+    expect(y(0.25)).toBeGreaterThan(0)
+    expect(y(0.5)).toBeGreaterThan(y(0.25) * 1.5)
+    expect(y(0.8)).toBeGreaterThan(y(0.5))
+    // 超过 TILT_MAX 才封顶（交互视图本身把 tilt 夹在 ±TILT_MAX）。
+    expect(y(1.2)).toBeCloseTo(PARALLAX_SHIFT_X, 6)
+    expect(y(10)).toBeCloseTo(PARALLAX_SHIFT_X, 6)
+    expect(parallaxOffset({ x: 0, y: 1 }, 1)[0]).toBeCloseTo(parallaxOffset({ x: 0, y: 10 }, 1)[0], 8)
+  })
+
+  it("负视差反向；0 视差恒为 0", () => {
+    expect(parallaxOffset({ x: 0, y: 1 }, -1)[0]).toBeCloseTo(
+      -parallaxOffset({ x: 0, y: 1 }, 1)[0],
+      8,
+    )
     const none = parallaxOffset({ x: 0.4, y: 0.4 }, 0)
     expect(none[0]).toBeCloseTo(0, 8)
     expect(none[1]).toBeCloseTo(0, 8)
