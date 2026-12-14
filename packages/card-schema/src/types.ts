@@ -25,7 +25,19 @@
 export type Rarity = "common" | "rare" | "epic" | "legendary"
 
 /** 图层与下层的混合模式，取值对齐 canvas `globalCompositeOperation`。 */
-export type BlendMode = "add" | "normal" | "screen" | "multiply" | "shadow"
+export type BlendMode =
+  | "add"
+  | "normal"
+  | "screen"
+  | "multiply"
+  | "shadow"
+  // 需要「按底图逐像素混合」的 CSS 混合模式（渲染器在特殊图层上前置画布快照）。
+  | "overlay"
+  | "color-dodge"
+  | "hard-light"
+  | "soft-light"
+  | "exclusion"
+  | "lighten"
 
 /** 蒙版语义：`line` = 暗线处出全息（对齐 buling 线稿）；`fill` = 亮区出全息。 */
 export type MaskMode = "line" | "fill"
@@ -297,6 +309,17 @@ export interface GlossParams {
    * 作为蒙版时，{@link asMask} 的覆盖率也用同一个剖面，故它同时决定蒙版边缘的软硬。
    */
   softness: number
+  /**
+   * 闪点强度，0–1。默认 **0**（没有闪点，旧系列逐像素不变）。
+   *
+   * 光泽的加光里叠加一层哈希星点：随机位置 / 大小 / 亮度，亮度随倾斜掠射变化。
+   * 与光带同一路径（跟随图层蒙版 / 不透明度）；`asMask` 条目跳过闪点。
+   */
+  sparkle: number
+  /** 闪点密度，0–1（越大星点越多）。默认 0.5。 */
+  sparkleDensity: number
+  /** 闪点大小倍率，0.5–2。默认 1。 */
+  sparkleSize: number
 }
 
 /**
