@@ -44,6 +44,9 @@
     "parallax": "Parallax",
     "distance": "Depth"
   },
+  "motion": {
+    "title": "Parallax & depth"
+  },
   "blend": {
     "label": "Blend",
     "add": "Add",

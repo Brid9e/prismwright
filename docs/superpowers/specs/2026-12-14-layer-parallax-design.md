@@ -65,7 +65,7 @@
 | `packages/card-renderer/src/v1/materials/layer-material.ts` | 新 uniform 默认值（0,0 / 1） |
 | `packages/card-renderer/src/v1/card-view.ts` | 保存每层 parallax / distance；每帧按当前可见面 tilt 更新该面各层材质 uniform |
 | `packages/card-renderer/src/v1/frame-renderer.ts` | 保存每层 parallax / distance；`renderPng` 按 tilt 设置 uniform |
-| `apps/desktop/src/features/layers/LayerList.tsx` | 选中层属性区加「视差」「距离感」两个滑块（同现有禁用条件） |
+| `apps/desktop/src/features/layers/LayerDetail.tsx` | 效果栈下方加「视差与距离」分组：视差 / 距离感两个滑块（同现有禁用条件） |
 | `apps/desktop/src/i18n/locales/{zh-CN,en}/layer.json` | `field.parallax` / `field.distance` |
 
 ## 6. 测试与验收

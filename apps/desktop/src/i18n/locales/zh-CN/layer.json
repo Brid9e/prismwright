@@ -44,6 +44,9 @@
     "parallax": "视差",
     "distance": "距离感"
   },
+  "motion": {
+    "title": "视差与距离"
+  },
   "blend": {
     "label": "叠加",
     "add": "相加",

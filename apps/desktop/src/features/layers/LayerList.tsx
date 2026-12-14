@@ -324,35 +324,6 @@ export function LayerList({ face, faceRef }: { face: CardFace; faceRef: FaceRef 
             }}
           />
         </div>
-        {/* 视差 / 距离：倾角带动本层浮动的幅度，以及缩放带来的前后空间感。 */}
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-label text-muted">{t("field.parallax")}</span>
-          <Slider
-            value={selectedLayer?.parallax ?? 0}
-            disabled={!selectedLayer || selectedLayer.kind === "adjustment" || selectedLayer.locked}
-            min={-1}
-            max={1}
-            step={0.01}
-            ariaLabel={t("field.parallax")}
-            onChange={(parallax) => {
-              if (selectedLayer) updateLayer(faceRef, selectedLayer.id, { parallax })
-            }}
-          />
-        </div>
-        <div className="flex min-w-0 flex-col gap-1">
-          <span className="text-label text-muted">{t("field.distance")}</span>
-          <Slider
-            value={selectedLayer?.distance ?? 0}
-            disabled={!selectedLayer || selectedLayer.kind === "adjustment" || selectedLayer.locked}
-            min={-1}
-            max={1}
-            step={0.01}
-            ariaLabel={t("field.distance")}
-            onChange={(distance) => {
-              if (selectedLayer) updateLayer(faceRef, selectedLayer.id, { distance })
-            }}
-          />
-        </div>
       </div>
       {/* 添加动作收成一排图标：不占一整行文字宽度。 */}
       <div className="flex shrink-0 items-center gap-2 px-3 pb-2">
