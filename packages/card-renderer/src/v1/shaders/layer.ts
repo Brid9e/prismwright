@@ -114,6 +114,12 @@ export const LAYER_FRAGMENT = /* glsl */ `
 uniform sampler2D uMask;
 uniform vec3 uCameraPosition;
 uniform float uAspect;
+#ifdef BACKDROP_BLEND
+// 底图快照（画布当前内容，sRGB / 屏幕空间）与输出分辨率；仅在「按底图混合」的材质变体里启用。
+uniform sampler2D uBackdrop;
+uniform vec2 uResolution;
+uniform float uBackdropBlend;
+#endif
 uniform float uCornerRadius;
 uniform float uHoloMix;
 uniform float uHoloAlpha;
@@ -314,6 +320,51 @@ vec2 normalMapUv(vec2 uv) {
   return imageSampleUv(uv).xy;
 }
 
+#ifdef BACKDROP_BLEND
+// ── 底图混合（CSS / W3C 公式，sRGB 空间） ───────────────────────────────────
+vec3 backdropLinearToSRGB(vec3 c) {
+  vec3 lo = c * 12.92;
+  vec3 hi = 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055;
+  return mix(lo, hi, step(vec3(0.0031308), c));
+}
+
+vec3 backdropOverlay(vec3 b, vec3 s) {
+  return mix(2.0 * b * s, 1.0 - 2.0 * (1.0 - b) * (1.0 - s), step(vec3(0.5), b));
+}
+
+vec3 backdropHardLight(vec3 b, vec3 s) {
+  return mix(2.0 * b * s, 1.0 - 2.0 * (1.0 - b) * (1.0 - s), step(vec3(0.5), s));
+}
+
+vec3 backdropSoftLight(vec3 b, vec3 s) {
+  vec3 d = mix(((16.0 * b - 12.0) * b + 4.0) * b, sqrt(max(b, vec3(0.0))), step(vec3(0.25), b));
+  vec3 lo = b - (1.0 - 2.0 * s) * b * (1.0 - b);
+  vec3 hi = b + (2.0 * s - 1.0) * (d - b);
+  return mix(lo, hi, step(vec3(0.5), s));
+}
+
+vec3 backdropColorDodge(vec3 b, vec3 s) {
+  return clamp(b / max(1.0 - s, vec3(1e-4)), 0.0, 1.0);
+}
+
+vec3 backdropExclusion(vec3 b, vec3 s) {
+  return b + s - 2.0 * b * s;
+}
+
+vec3 backdropLighten(vec3 b, vec3 s) {
+  return max(b, s);
+}
+
+vec3 backdropBlendByCode(vec3 b, vec3 s, float code) {
+  if (code < 0.5) return backdropOverlay(b, s);
+  if (code < 1.5) return backdropColorDodge(b, s);
+  if (code < 2.5) return backdropHardLight(b, s);
+  if (code < 3.5) return backdropSoftLight(b, s);
+  if (code < 4.5) return backdropExclusion(b, s);
+  return backdropLighten(b, s);
+}
+#endif
+
 void main() {
   vec3 V = normalize(uCameraPosition - vWorldPos);
   vec3 N = normalize(vWorldNormal);
@@ -507,7 +558,22 @@ ${ancestorEraseGLSL()}
     outA = max(outA, cut * card * 0.5);
   }
   if (outA < 0.001) discard;
+#ifdef BACKDROP_BLEND
+  // 底图快照是画布当前像素（sRGB；半透明处按 alpha 反预乘）；本层颜色先线性 → sRGB，
+  // 在 sRGB 里做 CSS 混合，再按本层覆盖率混回底图；输出直接写画布（预乘 sRGB，不走
+  // colorspace_fragment）。
+  vec2 bdUv = gl_FragCoord.xy / uResolution;
+  vec4 bd = texture2D(uBackdrop, bdUv);
+  float ba = clamp(bd.a, 0.0, 1.0);
+  vec3 bdS = ba > 1e-4 ? bd.rgb / ba : vec3(0.0);
+  vec3 srcS = clamp(backdropLinearToSRGB(clamp(outC, 0.0, 1.0)), 0.0, 1.0);
+  vec3 blendedS = backdropBlendByCode(bdS, srcS, uBackdropBlend);
+  float aOut = clamp(outA + ba * (1.0 - outA), 0.0, 1.0);
+  vec3 colS = ba > 1e-4 ? mix(bdS, blendedS, outA) : srcS;
+  gl_FragColor = vec4(colS * aOut, aOut);
+#else
   gl_FragColor = vec4(outC, outA);
   #include <colorspace_fragment>
+#endif
 }
 `

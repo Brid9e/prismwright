@@ -1,7 +1,7 @@
 /**
  * 组装全息图层 ShaderMaterial（含混合模式与祖先蒙版软裁切）。
  */
-import { type Color, DoubleSide, ShaderMaterial, Vector2, Vector3, Vector4, type Texture } from "three"
+import { type Color, DoubleSide, NoBlending, ShaderMaterial, Vector2, Vector3, Vector4, type Texture } from "three"
 import {
   alphaOf,
   MAX_NEST_DEPTH,
@@ -14,6 +14,11 @@ import {
   type MaskImageParams,
 } from "@prismwright/schema"
 import { colorFromHex } from "../color"
+import {
+  backdropBlendCode,
+  type BackdropBlendMode,
+  type BackdropSnapshot,
+} from "../backdrop-blend"
 import { fitSpan, frontUvTransform } from "../front-uv"
 import { maskUvParams } from "../mask-uv"
 import { textureAspect } from "../texture-aspect"
@@ -116,6 +121,11 @@ export interface LayerMaterialParams {
   time?: number
   aspect: number
   cornerRadius: number
+  /**
+   * 底图混合（overlay / color-dodge / hard-light / soft-light / exclusion / lighten）：
+   * 需要画布快照与模式；传入时着色器打开 BACKDROP_BLEND 变体、材质 NoBlending。
+   */
+  backdrop?: { snapshot: BackdropSnapshot; mode: BackdropBlendMode }
 }
 
 /**
@@ -145,6 +155,7 @@ export function createLayerMaterial(p: LayerMaterialParams): ShaderMaterial {
   // 叠色合成不读色标：tint 模式下 colors 可以为空，仍然出箔（颜色从内容自身来）。
   const paletteComposite = paletteParams?.composite === "tint"
   const blend = resolveBlending(u.blend)
+  const backdrop = p.backdrop ?? null
   // 暗部颜色：片元拿卡面原图算亮度，把色相铺进暗部；没有原图时退化为正常叠加。
   const shadow = u.blend === "shadow"
 
@@ -389,15 +400,23 @@ export function createLayerMaterial(p: LayerMaterialParams): ShaderMaterial {
       uShadowMode: { value: shadow ? 1 : 0 },
       uHasFront: { value: frontValid ? 1 : 0 },
       uBackgroundColor: { value: colorFromHex(p.backgroundColor ?? "#282830") },
+      ...(backdrop
+        ? {
+            uBackdrop: { value: backdrop.snapshot.texture },
+            uResolution: { value: backdrop.snapshot.resolution },
+            uBackdropBlend: { value: backdropBlendCode(backdrop.mode) },
+          }
+        : {}),
     },
     vertexShader: GLSL_VERTEX,
     fragmentShader: LAYER_FRAGMENT,
+    ...(backdrop ? { defines: { BACKDROP_BLEND: 1 } } : {}),
     transparent: true,
     depthWrite: false,
-    depthTest: true,
+    depthTest: backdrop ? false : true,
     side: DoubleSide,
-    blending: blend.blending,
-    ...(blend.blendSrc !== undefined ? { blendSrc: blend.blendSrc } : {}),
-    ...(blend.blendDst !== undefined ? { blendDst: blend.blendDst } : {}),
+    blending: backdrop ? NoBlending : blend.blending,
+    ...(!backdrop && blend.blendSrc !== undefined ? { blendSrc: blend.blendSrc } : {}),
+    ...(!backdrop && blend.blendDst !== undefined ? { blendDst: blend.blendDst } : {}),
   })
 }
