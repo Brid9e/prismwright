@@ -662,6 +662,9 @@ export const LayerSchema: z.ZodType<Layer, z.ZodTypeDef, unknown> = z.object({
   holoAlpha: z.number().min(0).max(1).default(1),
   blend: BlendModeSchema.default("add"),
   opacity: z.number().min(0).max(1).default(1),
+  // 视差 / 距离感：additive default（0 = 现状，旧数据解析后不变），不必升 schemaVersion。
+  parallax: z.number().min(-1).max(1).default(0),
+  distance: z.number().min(-1).max(1).default(0),
   // 图层形态与文字参数：两个都是 additive default（旧数据解析为 normal / null），
   // 故不必升 schemaVersion。见 docs/superpowers/specs/2026-10-30-text-layer-design.md §3.5。
   kind: LayerKindSchema.default("normal"),

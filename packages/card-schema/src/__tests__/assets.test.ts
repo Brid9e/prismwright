@@ -74,6 +74,8 @@ const layer = (id: string, effects: Effect[] = [], children: Layer[] = []): Laye
   holoAlpha: 1,
   blend: "normal",
   opacity: 1,
+  parallax: 0,
+  distance: 0,
   kind: "normal",
   text: null,
   effects,
