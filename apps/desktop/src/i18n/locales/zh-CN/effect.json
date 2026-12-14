@@ -73,7 +73,10 @@
     "asMask": "作为蒙版",
     "offsetX": "偏移 X",
     "offsetY": "偏移 Y",
-    "softness": "羽化"
+    "softness": "羽化",
+    "sparkle": "闪点",
+    "sparkleDensity": "闪点密度",
+    "sparkleSize": "闪点大小"
   },
   "maskPreset": {
     "label": "程序化蒙版",

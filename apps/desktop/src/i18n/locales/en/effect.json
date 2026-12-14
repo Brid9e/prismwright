@@ -73,7 +73,10 @@
     "asMask": "Use as mask",
     "offsetX": "Offset X",
     "offsetY": "Offset Y",
-    "softness": "Feather"
+    "softness": "Feather",
+    "sparkle": "Sparkle",
+    "sparkleDensity": "Sparkle density",
+    "sparkleSize": "Sparkle size"
   },
   "maskPreset": {
     "label": "Procedural mask",

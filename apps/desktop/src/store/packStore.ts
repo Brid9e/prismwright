@@ -43,7 +43,7 @@ import {
   type PackArtStyle,
   type TextParams,
 } from "@prismwright/schema"
-import { EFFECT_REGISTRY } from "@prismwright/renderer/v1"
+import { EFFECT_REGISTRY, layerPresetPatch, type LayerPresetId } from "@prismwright/renderer/v1"
 import { join } from "../app/path"
 import { prepareImportImage } from "../features/assets/compress"
 import { composeGroup } from "../features/flatten/compose"
@@ -612,6 +612,22 @@ export interface PackStoreState {
    * @param opts - 可选：可注入的当前时间。
    */
   addEffect: (ref: FaceRef, target: EffectTarget, kind: EffectKind, opts?: UpdateOptions) => void
+  /**
+   * 应用一个图层全息预设：把目标图层的 gradient / holoGrid / moire / gloss 换成配方，
+   * 并按配方设置 blend / opacity / holoAlpha。其它 kind 的效果与子层原样保留；单次 commit
+   * （一次撤销）。图层不存在 / 锁定（含祖先锁定）时静默拒绝，不写历史。
+   *
+   * @param ref - 目标卡面。
+   * @param layerId - 目标图层。
+   * @param preset - 预设 id（配方表见渲染器 layer-presets）。
+   * @param opts - 可选：可注入的当前时间。
+   */
+  applyLayerPreset: (
+    ref: FaceRef,
+    layerId: string,
+    preset: LayerPresetId,
+    opts?: UpdateOptions,
+  ) => void
   /**
    * 从目标的效果栈按 id 删除一条效果。
    *
@@ -1616,6 +1632,63 @@ export const usePackStore = create<PackStoreState>()((set, get) => ({
           kind,
           params: EFFECT_REGISTRY[kind].defaultParams(),
         } as Effect)
+      },
+      opts,
+    )
+  },
+
+  applyLayerPreset: (ref, layerId, preset, opts) => {
+    const { pack } = get()
+    if (!pack) return
+    const face = findFace(pack, ref)
+    if (!face || !findLayerById(face.layers, layerId)) return
+    if (isLayerLocked(face.layers, layerId)) return
+    const patch = layerPresetPatch(preset)
+    commitFace(
+      ref,
+      layerId,
+      [`effect.preset.${preset}`],
+      (f) => {
+        const layer = findLayerById(f.layers, layerId)
+        if (!layer) return
+        const kept = layer.effects.filter(
+          (e) =>
+            e.kind !== "gradient" &&
+            e.kind !== "holoGrid" &&
+            e.kind !== "moire" &&
+            e.kind !== "gloss",
+        )
+        const added: Effect[] = [
+          {
+            id: newId(),
+            kind: "gradient",
+            enabled: true,
+            params: structuredClone(patch.gradient),
+          },
+        ]
+        if (patch.holoGrid) {
+          added.push({
+            id: newId(),
+            kind: "holoGrid",
+            enabled: true,
+            params: structuredClone(patch.holoGrid),
+          })
+        }
+        if (patch.moire) {
+          added.push({
+            id: newId(),
+            kind: "moire",
+            enabled: true,
+            params: structuredClone(patch.moire),
+          })
+        }
+        for (const g of patch.gloss) {
+          added.push({ id: newId(), kind: "gloss", enabled: true, params: structuredClone(g) })
+        }
+        layer.effects = [...kept, ...added]
+        layer.blend = patch.blend
+        layer.opacity = patch.opacity
+        layer.holoAlpha = 1
       },
       opts,
     )
