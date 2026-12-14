@@ -31,13 +31,8 @@ import type {
   EffectRole,
   MaskPresetParams,
 } from "@prismwright/schema"
-import {
-  EFFECT_REGISTRY,
-  LAYER_PRESET_IDS,
-  LAYER_PRESETS,
-  MASK_PRESETS,
-} from "@prismwright/renderer/v1"
-import type { FieldDescriptor, LayerPresetId } from "@prismwright/renderer/v1"
+import { EFFECT_REGISTRY, MASK_PRESETS } from "@prismwright/renderer/v1"
+import type { FieldDescriptor } from "@prismwright/renderer/v1"
 import { PropertyRow } from "../../ui/PropertyRow"
 import { Slider } from "../../ui/Slider"
 import { Select } from "../../ui/Select"
@@ -54,15 +49,7 @@ import {
   maskSourcePatch,
   presetChangePatch,
 } from "./effectOps"
-
-/** 渐变面板里的图层预设行（由图层父组件按当前层匹配结果传入）。 */
-export interface LayerPresetUi {
-  /** 当前层完全匹配的预设（高亮）；无则 null。 */
-  activeId: LayerPresetId | null
-  /** 调色板匹配到的预设（仅用于「已调整」提示）；无则 null。 */
-  paletteId: LayerPresetId | null
-  onApply: (id: LayerPresetId) => void
-}
+import { LayerPresetPicker, type LayerPresetUi } from "./LayerPresetPicker"
 
 export interface EffectStackProps {
   /** 本面板所编辑目标的类型，用于过滤「＋ 添加效果」菜单（见注册表的 `scope`）。 */
@@ -165,42 +152,9 @@ export function EffectFields({
   // 标注回统一描述类型后，可选属性恢复为可选。
   const fields: readonly FieldDescriptor[] = fieldsForScope(effect.kind, scope)
 
-  // 图层全息预设行：只在渐变效果上出现；选预设 = 把当前层按配方重写（由父组件调用 store）。
+  // 图层全息预设行：只在渐变效果上出现；点触发按钮弹层选择（由父组件调用 store）。
   const presetRow =
-    effect.kind === "gradient" && preset ? (
-      <div className="flex flex-col gap-1 pb-1">
-        <div className="flex flex-wrap gap-1">
-          {LAYER_PRESET_IDS.map((id) => {
-            const active = preset.activeId === id
-            const colors = LAYER_PRESETS[id].colors
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => preset.onApply(id)}
-                className={`flex h-6 items-center gap-1 rounded-chip border px-1.5 text-num outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
-                  active
-                    ? "border-accent text-foreground"
-                    : "border-line-soft text-muted hover:bg-elevated hover:text-foreground"
-                }`}
-              >
-                <span
-                  className="h-2.5 w-4 shrink-0 rounded-chip"
-                  style={{
-                    background: `linear-gradient(90deg, ${colors.map((c) => c.color).join(", ")})`,
-                  }}
-                />
-                {t(`layerPreset.${id}`)}
-              </button>
-            )
-          })}
-        </div>
-        {preset.activeId === null && preset.paletteId !== null && (
-          <span className="px-0.5 text-num text-muted">{t("layerPreset.modified")}</span>
-        )}
-      </div>
-    ) : null
+    effect.kind === "gradient" && preset ? <LayerPresetPicker preset={preset} /> : null
 
   return (
     <>

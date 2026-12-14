@@ -180,6 +180,8 @@
     "laser": "Laser",
     "glitter": "Glitter",
     "prism": "Prismatic Etch",
-    "modified": "Modified"
+    "modified": "Modified",
+    "label": "Preset",
+    "custom": "Custom"
   }
 }

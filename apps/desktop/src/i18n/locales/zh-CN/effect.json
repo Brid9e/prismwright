@@ -180,6 +180,8 @@
     "laser": "镭射",
     "glitter": "闪点",
     "prism": "虹彩蚀刻",
-    "modified": "已调整"
+    "modified": "已调整",
+    "label": "预设",
+    "custom": "自定义"
   }
 }
