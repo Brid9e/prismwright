@@ -40,7 +40,9 @@
     "percent": "Position of color {{index}} (percent)"
   },
   "field": {
-    "opacity": "Opacity"
+    "opacity": "Opacity",
+    "parallax": "Parallax",
+    "distance": "Depth"
   },
   "blend": {
     "label": "Blend",

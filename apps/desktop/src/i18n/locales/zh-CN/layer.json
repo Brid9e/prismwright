@@ -40,7 +40,9 @@
     "percent": "第 {{index}} 个颜色的位置百分比"
   },
   "field": {
-    "opacity": "透明度"
+    "opacity": "透明度",
+    "parallax": "视差",
+    "distance": "距离感"
   },
   "blend": {
     "label": "叠加",
