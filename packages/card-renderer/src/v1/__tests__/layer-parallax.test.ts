@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs"
+import { fileURLToPath } from "node:url"
 import { describe, it, expect } from "vitest"
 import { DataTexture, RGBAFormat } from "three"
 import { LayerSchema } from "@prismwright/schema"
@@ -82,5 +84,25 @@ describe("图层材质与着色器", () => {
     expect(mat.uniforms.uParallax.value.x).toBe(0)
     expect(mat.uniforms.uParallax.value.y).toBe(0)
     expect(mat.uniforms.uParallaxScale.value).toBe(1)
+  })
+})
+
+describe("交互与导出逐帧写入视差 uniform", () => {
+  const src = (name: string) =>
+    readFileSync(fileURLToPath(new URL(`../${name}`, import.meta.url)), "utf8")
+
+  it("card-view：按当前朝向的相对静止角写 uParallax / uParallaxScale", () => {
+    const s = src("card-view.ts")
+    expect(s).toContain("faceParallaxTilt(tilt, backNow, landed)")
+    expect(s).toContain("parallaxOffset(parTilt, motion.parallax)")
+    expect(s).toContain("uParallaxScale.value = parallaxScale(motion.distance)")
+    expect(s).toContain("nextMotion.push({ parallax: layer.parallax, distance: layer.distance })")
+  })
+
+  it("frame-renderer：按导出倾角写 uParallax / uParallaxScale", () => {
+    const s = src("frame-renderer.ts")
+    expect(s).toContain("parallaxOffset(t, motion.parallax)")
+    expect(s).toContain("uParallaxScale.value = parallaxScale(motion.distance)")
+    expect(s).toContain("layerMotion.push({ parallax: layer.parallax, distance: layer.distance })")
   })
 })
