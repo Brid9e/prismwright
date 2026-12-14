@@ -64,6 +64,7 @@ import {
   fitFov,
 } from "./card-scene"
 import type { Tilt } from "./tilt"
+import { parallaxOffset, parallaxScale } from "./parallax"
 
 /**
  * 带倾角的导出所用相机距离余量（倍率）。
@@ -196,6 +197,8 @@ export async function createCardFrameRenderer(
   const layerMats: ShaderMaterial[] = []
   /** 与 `layerGroup` 同序的图层混合模式（底图快照分段渲染要用）。 */
   const layerBlends: BlendMode[] = []
+  /** 与 `layerGroup` 同序的图层视差 / 距离感参数。 */
+  const layerMotion: Array<{ parallax: number; distance: number }> = []
   let baseMat: ShaderMaterial | null = null
   let disposed = false
   /** 是否存在需要底图快照的图层混合模式（无 → 保持原单次 render 路径）。 */
@@ -299,6 +302,7 @@ export async function createCardFrameRenderer(
       layerGroup.push(mesh)
       layerMats.push(mat)
       layerBlends.push(layer.blend)
+      layerMotion.push({ parallax: layer.parallax, distance: layer.distance })
       z += LAYER_Z_STEP
     }
 
@@ -344,6 +348,15 @@ export async function createCardFrameRenderer(
       for (const m of layerGroup) m.rotation.set(t.x, t.y, 0)
       // 只有图层随时间流动；卡面底图不含相位项，不接 uTime。
       for (const mat of layerMats) mat.uniforms.uTime.value = time
+      // 视差 / 距离：导出帧与交互视图同一套公式（这里只有正面，无需扣静止角）。
+      for (let i = 0; i < layerMats.length; i++) {
+        const mat = layerMats[i]
+        const motion = layerMotion[i]
+        if (!mat.uniforms.uParallax || !motion) continue
+        const [ox, oy] = parallaxOffset(t, motion.parallax)
+        mat.uniforms.uParallax.value.set(ox, oy)
+        mat.uniforms.uParallaxScale.value = parallaxScale(motion.distance)
+      }
       if (hasBackdropBlend) {
         renderWithBackdropBlends(
           renderer,
