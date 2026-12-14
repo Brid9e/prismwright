@@ -124,6 +124,9 @@ uniform float uCornerRadius;
 uniform float uHoloMix;
 uniform float uHoloAlpha;
 uniform float uOpacity;
+// 图层视差 / 距离感：内容采样坐标的平移（UV）与围绕卡心的缩放（1 = 原大小）。
+uniform vec2 uParallax;
+uniform float uParallaxScale;
 // 1 = 本层出全息箔；0 = 纯蒙版（palette 色标为空）——本层不出箔，仅以蒙版裁切子树。
 uniform float uHasHolo;
 // 调色板合成：0 = 色带（palette），1 = 叠色式 delta lerp + HSL 蓝偏。
@@ -379,28 +382,31 @@ void main() {
   // 倾斜方向（未叠 bump）：左右 / 上下倾斜的符号相反，稍后给相位加一个带符号的平移，
   // 于是向左晃与向右晃的色带走向不再相同。平卡时 xy = 0，静止画面不受影响。
   vec2 tiltDir = N.xy;
+  // 视差 / 距离感：内容与效果采样坐标做平移 + 围绕卡心缩放；卡面轮廓与各类蒙版仍用 vUv
+  // （内容在固定的窗口里浮动，不会溢出卡边）。默认 scale=1 / parallax=(0,0) 时 pUv ≡ vUv。
+  vec2 pUv = (vUv - 0.5) / max(uParallaxScale, 0.1) + 0.5 - uParallax;
   // 法线（bump）：由本层图片（或继承来的卡面底图）的亮度差当场生成。两处一起改——N 给全息
   // 相位与反射，bUv 给效果图案的走势。关闭时 bUv ≡ vUv、N 不变、bumpShade ≡ 1，画面逐像素
   // 退回之前。bumpShade 是高度场在那束斜光下的明暗：没有内容可渲染成浮雕时，凹凸只靠它显形。
-  vec2 bUv = vUv;
+  vec2 bUv = pUv;
   vec3 bumpShade = vec3(1.0);
   if (uBumpSource > 0.5) {
     vec2 slope;
     if (uBumpMode > 0.5) {
       // 法线贴图自带形状，采样点跟着来源图走。
-      slope = normalMapSlope(normalMapUv(vUv), uBumpFlipY, uBumpInvert);
+      slope = normalMapSlope(normalMapUv(pUv), uBumpFlipY, uBumpInvert);
     } else {
       // 步长按卡宽换算，横竖细节尺度一致（uAspect = 宽 / 高）。
       vec2 dv = vec2(uBumpDetail / max(uAspect, 1e-4), uBumpDetail);
       slope = bumpSlope(
-        bumpHeightAt(vUv - vec2(dv.x, 0.0)),
-        bumpHeightAt(vUv + vec2(dv.x, 0.0)),
-        bumpHeightAt(vUv - vec2(0.0, dv.y)),
-        bumpHeightAt(vUv + vec2(0.0, dv.y)),
+        bumpHeightAt(pUv - vec2(dv.x, 0.0)),
+        bumpHeightAt(pUv + vec2(dv.x, 0.0)),
+        bumpHeightAt(pUv - vec2(0.0, dv.y)),
+        bumpHeightAt(pUv + vec2(0.0, dv.y)),
         uBumpInvert);
     }
     N = bumpNormal(N, normalize(vWorldTangent), normalize(vWorldBitangent), slope, uBumpStrength);
-    bUv = vUv + bumpWarp(slope, uBumpStrength, uBumpFlow);
+    bUv = pUv + bumpWarp(slope, uBumpStrength, uBumpFlow);
     bumpShade = bumpShadeAmount(slope, uBumpStrength, uBumpLight, uBumpLightAngle, mix(vec3(1.0), uBumpLightColor, uBumpLightAlpha));
   }
 
@@ -486,7 +492,7 @@ ${ancestorEraseGLSL()}
   float imgA = 0.0;
   vec3 imgC = vec3(0.0);
   if (uHasImage > 0.5) {
-    vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0);
+    vec2 p = (pUv - 0.5) * vec2(uAspect, 1.0);
     vec2 q = p - uImageCenter;
     float c = cos(uImageRotation);
     float s = sin(uImageRotation);
@@ -506,7 +512,7 @@ ${ancestorEraseGLSL()}
   float textA = 0.0;
   vec3 textC = vec3(0.0);
   if (uHasText > 0.5) {
-    vec4 tx = texture2D(uTextMap, vUv);
+    vec4 tx = texture2D(uTextMap, pUv);
     textA = tx.a * mw * uOpacity * card * ancestorClip * erase;
     textC = tx.rgb;
     textC *= relief * bumpShade;
@@ -532,7 +538,7 @@ ${ancestorEraseGLSL()}
   // 整段替换 palette 的 holo 合成，覆盖仍由本层的蒙版 / 不透明度决定。
   if (uPaletteComposite > 0.5 && uHasHolo > 0.5
       && (uHasImage > 0.5 || uHasText > 0.5 || uHasFront > 0.5)) {
-    vec4 front = faceFrontSample(vUv);
+    vec4 front = faceFrontSample(pUv);
     vec3 content = uHasImage > 0.5 ? imgC : (uHasText > 0.5 ? textC : front.rgb);
     float contentA = uHasImage > 0.5
       ? imgA
@@ -543,7 +549,7 @@ ${ancestorEraseGLSL()}
   // 暗部颜色：只取图层的色相 / 饱和度，把它的亮度换成卡面底图的亮度，再按「暗度」给 alpha。
   // 于是暗处显花纹、亮处淡出；over 合成后像素亮度仍是底图亮度，卡牌明暗不变。
   if (uShadowMode > 0.5) {
-    float baseLum = baseFrontLum(vUv);
+    float baseLum = baseFrontLum(pUv);
     float dark = 1.0 - clamp(baseLum, 0.0, 1.0);
     float styleLum = dot(outC, vec3(0.299, 0.587, 0.114));
     outC = styleLum > 1e-3 ? outC * (baseLum / styleLum) : vec3(baseLum);

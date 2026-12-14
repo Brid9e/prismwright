@@ -286,6 +286,9 @@ export function createLayerMaterial(p: LayerMaterialParams): ShaderMaterial {
   return new ShaderMaterial({
     uniforms: {
       uMask: { value: p.mask },
+      // 视差 / 距离感（每帧由视图 / 帧渲染器按 tilt 写入；默认 0 / 1 = 静止画面）。
+      uParallax: { value: new Vector2(0, 0) },
+      uParallaxScale: { value: 1 },
       // 颜色源：蒙版改为采样卡面原图（与卡面材质同一张），按颜色距离取权重。
       // 没图时 sampler 绑占位纹理、hasMask 归零（见下面的 maskIsActive）。
       uFrontMap: { value: frontTexture ?? p.maskPlaceholder },
