@@ -165,5 +165,21 @@
     "bumpLightColor": "光照颜色",
     "bumpInvert": "反转法线"
   },
-  "pattern": { "parallel": "平行", "radial": "光环", "rays": "放射" }
+  "pattern": {
+    "parallel": "平行",
+    "radial": "光环",
+    "rays": "放射"
+  },
+  "layerPreset": {
+    "holo": "全息",
+    "rainbow": "彩虹",
+    "gold": "金色蚀刻",
+    "silver": "银色蚀刻",
+    "npr": "平行膜",
+    "cosmos": "星河",
+    "laser": "镭射",
+    "glitter": "闪点",
+    "prism": "虹彩蚀刻",
+    "modified": "已调整"
+  }
 }

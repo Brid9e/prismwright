@@ -31,8 +31,13 @@ import type {
   EffectRole,
   MaskPresetParams,
 } from "@prismwright/schema"
-import { EFFECT_REGISTRY, MASK_PRESETS } from "@prismwright/renderer/v1"
-import type { FieldDescriptor } from "@prismwright/renderer/v1"
+import {
+  EFFECT_REGISTRY,
+  LAYER_PRESET_IDS,
+  LAYER_PRESETS,
+  MASK_PRESETS,
+} from "@prismwright/renderer/v1"
+import type { FieldDescriptor, LayerPresetId } from "@prismwright/renderer/v1"
 import { PropertyRow } from "../../ui/PropertyRow"
 import { Slider } from "../../ui/Slider"
 import { Select } from "../../ui/Select"
@@ -49,6 +54,15 @@ import {
   maskSourcePatch,
   presetChangePatch,
 } from "./effectOps"
+
+/** 渐变面板里的图层预设行（由图层父组件按当前层匹配结果传入）。 */
+export interface LayerPresetUi {
+  /** 当前层完全匹配的预设（高亮）；无则 null。 */
+  activeId: LayerPresetId | null
+  /** 调色板匹配到的预设（仅用于「已调整」提示）；无则 null。 */
+  paletteId: LayerPresetId | null
+  onApply: (id: LayerPresetId) => void
+}
 
 export interface EffectStackProps {
   /** 本面板所编辑目标的类型，用于过滤「＋ 添加效果」菜单（见注册表的 `scope`）。 */
@@ -70,6 +84,8 @@ export interface EffectStackProps {
    * 由预览面板接管指针、画完再落盘写回 path。
    */
   onPaintErase: (id: string) => void
+  /** 图层预设行（只在渐变效果面板顶部渲染）；无图层上下文时省略。 */
+  preset?: LayerPresetUi
 }
 
 /**
@@ -118,6 +134,7 @@ export function EffectFields({
   onUpdate,
   onPickImage,
   onPaintErase,
+  preset,
 }: {
   effect: Effect
   /** 本面板所编辑目标的类型；字段级 `scope` 据此过滤（见 `fieldsForScope`）。 */
@@ -125,6 +142,8 @@ export function EffectFields({
   onUpdate: (id: string, patch: Partial<EffectParams>) => void
   onPickImage: (id: string, fieldKey: string) => void
   onPaintErase: (id: string) => void
+  /** 图层预设行（只在渐变效果上渲染）。 */
+  preset?: LayerPresetUi
 }) {
   const { t } = useTranslation("effect")
   // 第二把 t：绑定 `layer` 命名空间。预设下拉的文案（`maskPreset.preset.*`）归 `layer`，
@@ -146,8 +165,46 @@ export function EffectFields({
   // 标注回统一描述类型后，可选属性恢复为可选。
   const fields: readonly FieldDescriptor[] = fieldsForScope(effect.kind, scope)
 
+  // 图层全息预设行：只在渐变效果上出现；选预设 = 把当前层按配方重写（由父组件调用 store）。
+  const presetRow =
+    effect.kind === "gradient" && preset ? (
+      <div className="flex flex-col gap-1 pb-1">
+        <div className="flex flex-wrap gap-1">
+          {LAYER_PRESET_IDS.map((id) => {
+            const active = preset.activeId === id
+            const colors = LAYER_PRESETS[id].colors
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => preset.onApply(id)}
+                className={`flex h-6 items-center gap-1 rounded-chip border px-1.5 text-num outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
+                  active
+                    ? "border-accent text-foreground"
+                    : "border-line-soft text-muted hover:bg-elevated hover:text-foreground"
+                }`}
+              >
+                <span
+                  className="h-2.5 w-4 shrink-0 rounded-chip"
+                  style={{
+                    background: `linear-gradient(90deg, ${colors.map((c) => c.color).join(", ")})`,
+                  }}
+                />
+                {t(`layerPreset.${id}`)}
+              </button>
+            )
+          })}
+        </div>
+        {preset.activeId === null && preset.paletteId !== null && (
+          <span className="px-0.5 text-num text-muted">{t("layerPreset.modified")}</span>
+        )}
+      </div>
+    ) : null
+
   return (
     <>
+      {presetRow}
       {fields.map((field) => {
         // 条件字段（如渐变的「角度」只在平行模式出现）在条件不满足时整行不渲染。
         if (field.visibleWhen && !field.visibleWhen(params)) return null
@@ -375,6 +432,7 @@ function EffectRow({
   onMove,
   onPickImage,
   onPaintErase,
+  preset,
   moveUpIndex,
   moveDownIndex,
 }: {
@@ -393,6 +451,8 @@ function EffectRow({
   onMove: (id: string, toIndex: number) => void
   onPickImage: (id: string, fieldKey: string) => void
   onPaintErase: (id: string) => void
+  /** 图层预设行（只在渐变效果上渲染）。 */
+  preset?: LayerPresetUi
   /** 上移目标（全列表下标）；null = 组内已是首条，按钮置灰。 */
   moveUpIndex: number | null
   /** 下移目标（全列表下标）；null = 组内已是末条。 */
@@ -456,6 +516,7 @@ function EffectRow({
           onUpdate={onUpdate}
           onPickImage={onPickImage}
           onPaintErase={onPaintErase}
+          preset={preset}
         />
       )}
     </div>
@@ -473,6 +534,7 @@ export function EffectStack({
   onUpdate,
   onPickImage,
   onPaintErase,
+  preset,
 }: EffectStackProps) {
   const { t } = useTranslation("effect")
   // 展开态是纯视图状态，不进 store——它不该进撤销栈，重渲染也不该被撤销历史牵动。
@@ -524,6 +586,7 @@ export function EffectStack({
                 onMove={onMove}
                 onPickImage={onPickImage}
                 onPaintErase={onPaintErase}
+                preset={preset}
                 moveUpIndex={role === "phase" ? siblingTargetIndex(effects, effect.id, -1) : null}
                 moveDownIndex={role === "phase" ? siblingTargetIndex(effects, effect.id, 1) : null}
               />

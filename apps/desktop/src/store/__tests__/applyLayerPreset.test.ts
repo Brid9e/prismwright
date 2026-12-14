@@ -35,7 +35,7 @@ function target(layerId: string): EffectTarget {
   return { scope: "layer", layerId }
 }
 
-function layerOf(ref: FaceRef, cardId: string) {
+function layerOf(cardId: string) {
   return findCard(usePackStore.getState().pack, cardId)!.layers[0]
 }
 
@@ -47,11 +47,11 @@ describe("packStore.applyLayerPreset", () => {
 
   it("把配方写进目标层：效果种类/参数、混合模式、不透明度，一次撤销", async () => {
     const { ref, cardId, layerId } = await setup()
-    const before = layerOf(ref, cardId)
+    const before = layerOf(cardId)
 
     usePackStore.getState().applyLayerPreset(ref, layerId, "gold")
 
-    const layer = layerOf(ref, cardId)
+    const layer = layerOf(cardId)
     expect(matchLayerPreset(layer)).toBe("gold")
     expect(layer.blend).toBe("hard-light")
     expect(layer.opacity).toBe(1)
@@ -64,7 +64,7 @@ describe("packStore.applyLayerPreset", () => {
     )
 
     usePackStore.getState().undo()
-    expect(layerOf(ref, cardId)).toEqual(before)
+    expect(layerOf(cardId)).toEqual(before)
   })
 
   it("替换被覆盖的 kind、保留其它 kind（image / mask）与其它层", async () => {
@@ -79,12 +79,12 @@ describe("packStore.applyLayerPreset", () => {
     usePackStore.getState().addEffect(ref, t, "imageMask")
     usePackStore.getState().addEffect(ref, t, "image")
     // 未配置的 imageMask/image 参数是空路径（合法中间态）
-    const beforeImageMaskId = layerOf(ref, cardId).effects.find((e) => e.kind === "imageMask")!.id
-    const beforeImageId = layerOf(ref, cardId).effects.find((e) => e.kind === "image")!.id
+    const beforeImageMaskId = layerOf(cardId).effects.find((e) => e.kind === "imageMask")!.id
+    const beforeImageId = layerOf(cardId).effects.find((e) => e.kind === "image")!.id
 
     usePackStore.getState().applyLayerPreset(ref, layerId, "npr")
 
-    const layer = layerOf(ref, cardId)
+    const layer = layerOf(cardId)
     expect(matchLayerPreset(layer)).toBe("npr")
     // image / imageMask 原对象保序保留
     expect(layer.effects.find((e) => e.kind === "imageMask")?.id).toBe(beforeImageMaskId)
@@ -99,12 +99,12 @@ describe("packStore.applyLayerPreset", () => {
   it("锁定层：拒绝应用、不写历史", async () => {
     const { ref, cardId, layerId } = await setup()
     usePackStore.getState().setLayerLocked(ref, layerId, true)
-    const before = layerOf(ref, cardId)
+    const before = layerOf(cardId)
     const pastBefore = usePackStore.getState().past.length
 
     usePackStore.getState().applyLayerPreset(ref, layerId, "holo")
 
-    expect(layerOf(ref, cardId)).toEqual(before)
+    expect(layerOf(cardId)).toEqual(before)
     expect(usePackStore.getState().past.length).toBe(pastBefore)
   })
 
@@ -121,7 +121,7 @@ describe("packStore.applyLayerPreset", () => {
     usePackStore.getState().applyLayerPreset(ref, layerId, "holo")
     usePackStore.getState().applyLayerPreset(ref, layerId, "prism")
 
-    const layer = layerOf(ref, cardId)
+    const layer = layerOf(cardId)
     expect(matchLayerPreset(layer)).toBe("prism")
     const kinds: EffectKind[] = layer.effects.map((e) => e.kind)
     expect(kinds.filter((k) => k === "gradient")).toHaveLength(1)

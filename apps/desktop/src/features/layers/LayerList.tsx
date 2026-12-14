@@ -44,7 +44,19 @@ import { LayerTree, type LayerTreeRow } from "./LayerTree"
 import { layerHasMissingAsset } from "./warn"
 
 /** 混合模式取值，与 `layer.blend.*` 的 i18n key 一一对应。「正常」置首：它是新建层的默认。 */
-const BLEND_MODES: BlendMode[] = ["normal", "shadow", "add", "screen", "multiply"]
+const BLEND_MODES: BlendMode[] = [
+  "normal",
+  "add",
+  "screen",
+  "multiply",
+  "overlay",
+  "hard-light",
+  "soft-light",
+  "color-dodge",
+  "exclusion",
+  "lighten",
+  "shadow",
+]
 
 export function LayerList({ face, faceRef }: { face: CardFace; faceRef: FaceRef }) {
   const { t } = useTranslation("layer")

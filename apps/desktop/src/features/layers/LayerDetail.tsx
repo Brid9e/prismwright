@@ -10,6 +10,11 @@
 import { Sparkles } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { findLayerById, type CardFace } from "@prismwright/schema"
+import {
+  matchLayerPreset,
+  matchLayerPresetPalette,
+  type LayerPresetId,
+} from "@prismwright/renderer/v1"
 import { usePackStore, type EffectTarget, type FaceRef } from "../../store/packStore"
 import { useUiStore } from "../../store/uiStore"
 import { packFs } from "../../tauri/pack-fs"
@@ -40,6 +45,7 @@ export function LayerDetail({
   const addEffect = usePackStore((s) => s.addEffect)
   const removeEffect = usePackStore((s) => s.removeEffect)
   const updateEffect = usePackStore((s) => s.updateEffect)
+  const applyLayerPreset = usePackStore((s) => s.applyLayerPreset)
   const moveEffect = usePackStore((s) => s.moveEffect)
   const requestErasePaint = useUiStore((s) => s.requestErasePaint)
 
@@ -82,6 +88,15 @@ export function LayerDetail({
     return <EmptyState icon={Sparkles} title={t("effectsOnText")} />
   }
 
+  // 渐变面板的图层预设行：完全匹配 → 高亮；只匹配到调色板（其它参数被改过）→「已调整」。
+  const activePreset = matchLayerPreset(layer)
+  const palettePreset = activePreset ?? matchLayerPresetPalette(layer)
+  const presetUi = {
+    activeId: activePreset,
+    paletteId: palettePreset,
+    onApply: (id: LayerPresetId) => applyLayerPreset(faceRef, layerId, id),
+  }
+
   return (
     <div className="flex flex-col gap-2">
       <SectionCard title={displayLayerName(layer, t)}>
@@ -101,6 +116,7 @@ export function LayerDetail({
           onPaintErase={(id) =>
             requestErasePaint({ ref: faceRef, target: effectTarget, effectId: id })
           }
+          preset={presetUi}
         />
       </SectionCard>
     </div>

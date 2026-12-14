@@ -4,7 +4,9 @@
   "unnamedLayer": "Unnamed layer",
   "unnamedAdjustment": "Adjustment {{num}}",
   "unnamedGroup": "Group {{num}}",
-  "section": { "layers": "Layers" },
+  "section": {
+    "layers": "Layers"
+  },
   "action": {
     "add": "Add layer",
     "addText": "Add text",
@@ -46,10 +48,18 @@
     "normal": "Normal",
     "shadow": "Shadow color",
     "screen": "Screen",
-    "multiply": "Multiply"
+    "multiply": "Multiply",
+    "overlay": "Overlay",
+    "color-dodge": "Color dodge",
+    "hard-light": "Hard light",
+    "soft-light": "Soft light",
+    "exclusion": "Exclusion",
+    "lighten": "Lighten"
   },
   "reset": "Reset to default",
-  "nest": { "tooDeep": "Too deeply nested: at most {{max}} ancestor levels." },
+  "nest": {
+    "tooDeep": "Too deeply nested: at most {{max}} ancestor levels."
+  },
   "text": {
     "defaultContent": "Text",
     "section": {
@@ -90,8 +100,16 @@
       "shadowOffsetY": "Vertical offset",
       "shadowBlur": "Blur"
     },
-    "weight": { "light": "Light", "regular": "Regular", "bold": "Bold", "black": "Black" },
-    "mask": { "label": "Use as mask", "hint": "This layer draws nothing; child layers are clipped by the glyphs" }
+    "weight": {
+      "light": "Light",
+      "regular": "Regular",
+      "bold": "Bold",
+      "black": "Black"
+    },
+    "mask": {
+      "label": "Use as mask",
+      "hint": "This layer draws nothing; child layers are clipped by the glyphs"
+    }
   },
   "empty": "No layer selected",
   "effectsOnText": "Text layers have no effects of their own; add effects to their child layers."

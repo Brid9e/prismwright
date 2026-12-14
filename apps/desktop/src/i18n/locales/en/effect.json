@@ -165,5 +165,21 @@
     "bumpLightColor": "Light color",
     "bumpInvert": "Invert bump"
   },
-  "pattern": { "parallel": "Parallel", "radial": "Radial", "rays": "Rays" }
+  "pattern": {
+    "parallel": "Parallel",
+    "radial": "Radial",
+    "rays": "Rays"
+  },
+  "layerPreset": {
+    "holo": "Holo",
+    "rainbow": "Rainbow",
+    "gold": "Gold Etched",
+    "silver": "Silver Etched",
+    "npr": "Parallel Film",
+    "cosmos": "Cosmos",
+    "laser": "Laser",
+    "glitter": "Glitter",
+    "prism": "Prismatic Etch",
+    "modified": "Modified"
+  }
 }

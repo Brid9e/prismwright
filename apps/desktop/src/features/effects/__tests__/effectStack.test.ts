@@ -170,3 +170,45 @@ describe("EffectFields 擦除画笔", () => {
     expect(html).toContain("清除擦除")
   })
 })
+
+describe("EffectFields 图层预设行", () => {
+  const renderWithPreset = (preset: {
+    activeId: "holo" | "rainbow" | null
+    paletteId: "holo" | "rainbow" | null
+  }) =>
+    renderToStaticMarkup(
+      createElement(
+        TooltipProvider,
+        null,
+        createElement(EffectFields, {
+          effect: fx("gradient", "g"),
+          scope: "layer",
+          onUpdate: noop,
+          onPickImage: noop,
+          onPaintErase: noop,
+          preset: { ...preset, onApply: noop },
+        }),
+      ),
+    )
+
+  it("渐变效果渲染 9 个预设芯片，命中项高亮", () => {
+    const html = renderWithPreset({ activeId: "holo", paletteId: "holo" })
+    expect(html).toContain("全息")
+    expect(html).toContain("金色蚀刻")
+    expect(html).toContain("虹彩蚀刻")
+    expect(html).toContain('aria-pressed="true"')
+    expect(html).not.toContain("已调整")
+  })
+
+  it("只有调色板匹配时显示「已调整」", () => {
+    const html = renderWithPreset({ activeId: null, paletteId: "rainbow" })
+    expect(html).toContain("已调整")
+    expect(html).not.toContain('aria-pressed="true"')
+  })
+
+  it("非渐变效果不渲染预设行", () => {
+    const html = renderFields(fx("gloss", "gl"), "layer")
+    expect(html).not.toContain("layerPreset")
+    expect(html).not.toContain("虹彩蚀刻")
+  })
+})
