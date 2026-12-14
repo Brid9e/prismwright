@@ -45,6 +45,15 @@ export type {
 export { toEffectUniforms } from "./effects/uniforms"
 export type { EffectUniformArrays } from "./effects/uniforms"
 export type { CardFace, Layer } from "@prismwright/schema"
+// 图层全息预设：配方的单一来源（渐变面板的预设行 / store 的 applyLayerPreset 共用）。
+export {
+  LAYER_PRESET_IDS,
+  LAYER_PRESETS,
+  layerPresetPatch,
+  matchLayerPreset,
+  matchLayerPresetPalette,
+} from "./effects/layer-presets"
+export type { LayerPresetDef, LayerPresetId, LayerPresetPatch } from "./effects/layer-presets"
 // 卡面几何与图片摆放：图层「合并成一张图」要在离屏画布上复现同一套换算，故这两个常量/函数
 // 必须是渲染器自己的那一份，不能在桌面端另抄一遍（两份公式漂移 = 合并前后观感不一致）。
 export { CARD_ASPECT, clampCornerRadius } from "./card-scene"
