@@ -133,7 +133,8 @@
     "hidden": "Hidden",
     "back": "Back",
     "newCard": "New card",
-    "noMatch": "No matching cards"
+    "noMatch": "No matching cards",
+    "fromTemplate": "New from template"
   },
   "preview": {
     "front": "Front",

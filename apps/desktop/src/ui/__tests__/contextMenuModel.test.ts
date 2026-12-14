@@ -58,19 +58,32 @@ describe("editorContextItems", () => {
 })
 
 describe("cardContextItems", () => {
-  it("导出 / 复制 / 删除都带上这张卡的 id", () => {
-    const actions = { exportCard: vi.fn(), duplicateCard: vi.fn(), deleteCard: vi.fn() }
+  it("导出 / 存为模板 / 套用模板 / 复制 / 删除都带上这张卡的 id", () => {
+    const actions = {
+      exportCard: vi.fn(),
+      duplicateCard: vi.fn(),
+      saveAsTemplate: vi.fn(),
+      applyTemplate: vi.fn(),
+      deleteCard: vi.fn(),
+    }
     const items = cardContextItems({ cardId: "c1", t, ...actions })
     expect(labels(items)).toEqual([
       "bundle:export.titleCard",
+      "---",
+      "templates:menu.save",
+      "templates:menu.apply",
       "---",
       "common:action.duplicate",
       "common:menu.deleteCard",
     ])
     click(items, "bundle:export.titleCard")
+    click(items, "templates:menu.save")
+    click(items, "templates:menu.apply")
     click(items, "common:action.duplicate")
     click(items, "common:menu.deleteCard")
     expect(actions.exportCard).toHaveBeenCalledWith("c1")
+    expect(actions.saveAsTemplate).toHaveBeenCalledWith("c1")
+    expect(actions.applyTemplate).toHaveBeenCalledWith("c1")
     expect(actions.duplicateCard).toHaveBeenCalledWith("c1")
     expect(actions.deleteCard).toHaveBeenCalledWith("c1")
   })

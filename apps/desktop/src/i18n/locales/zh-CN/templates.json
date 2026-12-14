@@ -1,0 +1,42 @@
+{
+  "menu": {
+    "save": "存为模板…",
+    "apply": "套用模板…"
+  },
+  "picker": {
+    "titleNew": "从模板新建",
+    "titleApply": "套用模板",
+    "hintNew": "选择模板后会新建一张卡，素材一并拷入当前系列。",
+    "hintApply": "选择模板替换卡面内容（卡名、备注、稀有度保留），可撤销。",
+    "empty": "还没有模板。在卡片上右键 → 存为模板。",
+    "meta": "{{count}} 个图层 · {{date}}",
+    "rename": "重命名",
+    "delete": "删除",
+    "deleteTitle": "删除模板",
+    "deleteBody": "确定删除模板「{{name}}」？此操作不可撤销。",
+    "renameTitle": "重命名模板",
+    "nameLabel": "模板名",
+    "cancel": "取消",
+    "confirm": "确定",
+    "loading": "加载中…"
+  },
+  "save": {
+    "title": "存为模板",
+    "hint": "模板保存在本机，可在任何系列里从模板新建或套用。不包含卡名、备注与稀有度。",
+    "nameLabel": "模板名",
+    "defaultName": "未命名模板",
+    "nameRequired": "请输入模板名",
+    "confirm": "保存"
+  },
+  "apply": {
+    "title": "套用模板",
+    "body": "将用模板「{{name}}」替换当前卡面的全部图层与效果。卡名、备注与稀有度保留，可撤销。",
+    "confirm": "套用"
+  },
+  "toast": {
+    "saved": "已存为模板",
+    "created": "已从模板新建卡片",
+    "applied": "已套用模板",
+    "failed": "操作失败：{{message}}"
+  }
+}

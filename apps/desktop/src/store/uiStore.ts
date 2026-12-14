@@ -34,6 +34,12 @@ export type PendingConfirm =
   | { kind: "delete-layers"; ref: FaceRef; layerIds: string[] }
   | { kind: "delete-back" }
 
+/** 模板弹窗请求：选模板（新建 / 套用）或给卡片起名存模板。 */
+export type TemplateDialogRequest =
+  | { kind: "picker"; mode: "new"; hidden: boolean }
+  | { kind: "picker"; mode: "apply"; cardId: string }
+  | { kind: "save"; cardId: string }
+
 /**
  * 蒙版擦除的绘画请求：等用户在预览里把擦除图画完。
  *
@@ -126,6 +132,8 @@ export interface UiStoreState {
    * `info` 在关闭后保留：对话框淡出期间若立刻清空会闪一帧空壳。
    */
   bundleImport: { open: boolean; sourcePath: string | null; info: BundleInfo | null }
+  /** 模板弹窗（选择模板 / 存为模板）；`null` 表示无。 */
+  templateDialog: TemplateDialogRequest | null
   /**
    * 当前自绘右键菜单（指针位置 + 条目）；`null` 表示没开。
    *
@@ -210,6 +218,10 @@ export interface UiStoreState {
   openBundleImport: (sourcePath: string, info: BundleInfo) => void
   /** 关闭导入对话框（保留 `info`，见 {@link bundleImport}）。 */
   closeBundleImport: () => void
+  /** 打开模板弹窗（选择模板 / 存为模板）。 */
+  openTemplateDialog: (request: TemplateDialogRequest) => void
+  /** 关闭模板弹窗。 */
+  closeTemplateDialog: () => void
   /** 打开右键菜单；已开着的话直接替换（右键点了另一处）。 */
   openContextMenu: (request: ContextMenuRequest) => void
   /** 关闭右键菜单。 */
@@ -255,6 +267,7 @@ export const useUiStore = create<UiStoreState>()((set) => ({
   exportDialog: { open: false, format: "gif" },
   bundleExport: { open: false, cardId: null },
   bundleImport: { open: false, sourcePath: null, info: null },
+  templateDialog: null,
   contextMenu: null,
   newPackDir: "",
   pendingNewPack: null,
@@ -316,6 +329,8 @@ export const useUiStore = create<UiStoreState>()((set) => ({
   closeBundleExport: () => set({ bundleExport: { open: false, cardId: null } }),
   openBundleImport: (sourcePath, info) => set({ bundleImport: { open: true, sourcePath, info } }),
   closeBundleImport: () => set((s) => ({ bundleImport: { ...s.bundleImport, open: false } })),
+  openTemplateDialog: (templateDialog) => set({ templateDialog }),
+  closeTemplateDialog: () => set({ templateDialog: null }),
   openContextMenu: (contextMenu) => set({ contextMenu }),
   closeContextMenu: () => set({ contextMenu: null }),
   setNewPackDir: (newPackDir) => set({ newPackDir }),

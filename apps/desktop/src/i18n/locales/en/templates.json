@@ -1,0 +1,42 @@
+{
+  "menu": {
+    "save": "Save as template…",
+    "apply": "Apply template…"
+  },
+  "picker": {
+    "titleNew": "New from template",
+    "titleApply": "Apply template",
+    "hintNew": "Creates a new card in this series and copies the template's assets into it.",
+    "hintApply": "Replaces this card's face (name, notes and rarity are kept). Undoable.",
+    "empty": "No templates yet. Right-click a card → Save as template.",
+    "meta": "{{count}} layers · {{date}}",
+    "rename": "Rename",
+    "delete": "Delete",
+    "deleteTitle": "Delete template",
+    "deleteBody": "Delete the template “{{name}}”? This cannot be undone.",
+    "renameTitle": "Rename template",
+    "nameLabel": "Template name",
+    "cancel": "Cancel",
+    "confirm": "OK",
+    "loading": "Loading…"
+  },
+  "save": {
+    "title": "Save as template",
+    "hint": "Templates are stored locally and can be used from any series. Card name, notes and rarity are not included.",
+    "nameLabel": "Template name",
+    "defaultName": "Untitled template",
+    "nameRequired": "Enter a template name",
+    "confirm": "Save"
+  },
+  "apply": {
+    "title": "Apply template",
+    "body": "Replace all layers and effects on this card with the template “{{name}}”? Name, notes and rarity are kept. Undoable.",
+    "confirm": "Apply"
+  },
+  "toast": {
+    "saved": "Saved as template",
+    "created": "New card created from template",
+    "applied": "Template applied",
+    "failed": "Failed: {{message}}"
+  }
+}

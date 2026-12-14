@@ -213,4 +213,18 @@ describe("uiStore", () => {
     useUiStore.getState().closeContextMenu()
     expect(useUiStore.getState().contextMenu).toBeNull()
   })
+
+  it("模板弹窗：打开记录请求，关闭清空", () => {
+    expect(useUiStore.getState().templateDialog).toBeNull()
+    useUiStore.getState().openTemplateDialog({ kind: "picker", mode: "new", hidden: true })
+    expect(useUiStore.getState().templateDialog).toEqual({
+      kind: "picker",
+      mode: "new",
+      hidden: true,
+    })
+    useUiStore.getState().openTemplateDialog({ kind: "save", cardId: "c1" })
+    expect(useUiStore.getState().templateDialog).toEqual({ kind: "save", cardId: "c1" })
+    useUiStore.getState().closeTemplateDialog()
+    expect(useUiStore.getState().templateDialog).toBeNull()
+  })
 })

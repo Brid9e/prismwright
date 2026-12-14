@@ -57,6 +57,7 @@ export function CardTree({ section, query }: CardTreeProps) {
   const setPreviewSide = useUiStore((s) => s.setPreviewSide)
   const requestConfirm = useUiStore((s) => s.requestConfirm)
   const openBundleExport = useUiStore((s) => s.openBundleExport)
+  const openTemplateDialog = useUiStore((s) => s.openTemplateDialog)
   const openContextMenu = useUiStore((s) => s.openContextMenu)
   const missingAssets = useUiStore((s) => s.missingAssets)
 
@@ -182,6 +183,9 @@ export function CardTree({ section, query }: CardTreeProps) {
         t,
         exportCard: openBundleExport,
         duplicateCard,
+        saveAsTemplate: (id) => openTemplateDialog({ kind: "save", cardId: id }),
+        applyTemplate: (id) =>
+          openTemplateDialog({ kind: "picker", mode: "apply", cardId: id }),
         deleteCard: (id) => requestConfirm({ kind: "delete-card", cardId: id }),
       }),
     })

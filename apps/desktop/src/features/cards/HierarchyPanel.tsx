@@ -6,13 +6,14 @@
  */
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Plus } from "lucide-react"
+import { LayoutTemplate, Plus } from "lucide-react"
 import { findCard, usePackStore } from "../../store/packStore"
 import { useUiStore } from "../../store/uiStore"
 import { Button } from "../../ui/Button"
 import { ConfirmDialog } from "../../ui/ConfirmDialog"
 import { ScrollArea } from "../../ui/ScrollArea"
 import { Segmented } from "../../ui/Segmented"
+import { Tooltip } from "../../ui/Tooltip"
 import { CardTree, Thumbnail } from "./CardTree"
 import { type CardSection } from "./cardFilter"
 import { displayCardName } from "./display"
@@ -31,6 +32,7 @@ export function HierarchyPanel({ compact = false }: HierarchyPanelProps) {
   const pack = usePackStore((s) => s.pack)
   const addCard = usePackStore((s) => s.addCard)
   const deleteCard = usePackStore((s) => s.deleteCard)
+  const openTemplateDialog = useUiStore((s) => s.openTemplateDialog)
   const selectedCardId = usePackStore((s) => s.selectedCardId)
   const selectCard = usePackStore((s) => s.selectCard)
   const setPreviewSide = useUiStore((s) => s.setPreviewSide)
@@ -107,14 +109,14 @@ export function HierarchyPanel({ compact = false }: HierarchyPanelProps) {
         <CardTree section={section} query={query} />
       </ScrollArea>
 
-      <div className="shrink-0 border-t border-line p-2">
+      <div className="flex shrink-0 items-center gap-1 border-t border-line p-2">
         {/* 卡背页签没有「卡片」可建，落回普通卡并切到「全部」，否则新卡落在看不见的分组/
             被搜索词滤掉，用户以为没建出来。 */}
         <Button
           variant="secondary"
           size="sm"
           align="start"
-          className="w-full"
+          className="min-w-0 flex-1"
           onClick={() => {
             addCard(section === "hidden")
             if (section === "back") setSection("all")
@@ -124,6 +126,22 @@ export function HierarchyPanel({ compact = false }: HierarchyPanelProps) {
           <Plus size={14} />
           {t("library.newCard")}
         </Button>
+        <Tooltip label={t("library.fromTemplate")}>
+          <button
+            type="button"
+            aria-label={t("library.fromTemplate")}
+            onClick={() => {
+              // 与「新建卡片」同款分流：隐藏款里建的进隐藏款；卡背页签落回全部。
+              const hidden = section === "hidden"
+              if (section === "back") setSection("all")
+              setQuery("")
+              openTemplateDialog({ kind: "picker", mode: "new", hidden })
+            }}
+            className="flex h-button w-7 shrink-0 items-center justify-center rounded-control border border-line-soft text-muted outline-none hover:bg-elevated hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent/50"
+          >
+            <LayoutTemplate size={14} />
+          </button>
+        </Tooltip>
       </div>
 
       <ConfirmDialog
