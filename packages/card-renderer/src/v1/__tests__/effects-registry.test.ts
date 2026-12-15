@@ -257,6 +257,9 @@ describe("EFFECT_REGISTRY", () => {
         "offsetX",
         "offsetY",
         "softness",
+        "sparkle",
+        "sparkleDensity",
+        "sparkleSize",
       ],
       maskPreset: [
         "sides",

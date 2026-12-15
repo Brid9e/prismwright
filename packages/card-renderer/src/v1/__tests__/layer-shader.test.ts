@@ -250,7 +250,7 @@ describe("LAYER_FRAGMENT 图片合成", () => {
   // 换轴 / 中心符号 / 越界极性 / 朴素合成——每一种都会让贴片位置或混合结果错掉，
   // 而其余断言（只认片断是否存在）都放它过去。
   it("卡面点映射到图片坐标时按卡宽缩放 x 轴（不是 y 轴）", () => {
-    expect(LAYER_FRAGMENT).toContain("vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0);")
+    expect(LAYER_FRAGMENT).toContain("vec2 p = (pUv - 0.5) * vec2(uAspect, 1.0);")
   })
 
   it("图片中心是平移项（从卡面点里减去，不是加上）", () => {

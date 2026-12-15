@@ -4,7 +4,9 @@
   "unnamedLayer": "未命名图层",
   "unnamedAdjustment": "调整层 {{num}}",
   "unnamedGroup": "分组 {{num}}",
-  "section": { "layers": "图层" },
+  "section": {
+    "layers": "图层"
+  },
   "action": {
     "add": "添加图层",
     "addText": "添加文字",
@@ -38,18 +40,31 @@
     "percent": "第 {{index}} 个颜色的位置百分比"
   },
   "field": {
-    "opacity": "透明度"
+    "opacity": "透明度",
+    "parallax": "视差",
+    "distance": "距离感"
+  },
+  "motion": {
+    "title": "视差与距离"
   },
   "blend": {
     "label": "叠加",
-    "add": "叠加",
+    "add": "相加",
     "normal": "正常",
     "shadow": "暗部颜色",
     "screen": "滤色",
-    "multiply": "正片叠底"
+    "multiply": "正片叠底",
+    "overlay": "叠加",
+    "color-dodge": "颜色减淡",
+    "hard-light": "强光",
+    "soft-light": "柔光",
+    "exclusion": "排除",
+    "lighten": "变亮"
   },
   "reset": "重置为默认值",
-  "nest": { "tooDeep": "嵌套层级过深：最多 {{max}} 层祖先。" },
+  "nest": {
+    "tooDeep": "嵌套层级过深：最多 {{max}} 层祖先。"
+  },
   "text": {
     "defaultContent": "文字",
     "section": {
@@ -90,8 +105,16 @@
       "shadowOffsetY": "垂直偏移",
       "shadowBlur": "羽化"
     },
-    "weight": { "light": "细体", "regular": "常规", "bold": "粗体", "black": "特粗" },
-    "mask": { "label": "作为蒙版", "hint": "本层不出图，下面的子图层按字形裁切" }
+    "weight": {
+      "light": "细体",
+      "regular": "常规",
+      "bold": "粗体",
+      "black": "特粗"
+    },
+    "mask": {
+      "label": "作为蒙版",
+      "hint": "本层不出图，下面的子图层按字形裁切"
+    }
   },
   "empty": "未选中图层",
   "effectsOnText": "文字层本身没有效果，把效果加到它的子图层上。"

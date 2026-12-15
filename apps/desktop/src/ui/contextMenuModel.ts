@@ -69,10 +69,15 @@ export function cardContextItems(params: {
   t: Translate
   exportCard: (cardId: string) => void
   duplicateCard: (cardId: string) => void
+  saveAsTemplate: (cardId: string) => void
+  applyTemplate: (cardId: string) => void
   deleteCard: (cardId: string) => void
 }): ContextMenuItem[] {
   return [
     item(params.t("bundle:export.titleCard"), () => params.exportCard(params.cardId)),
+    SEPARATOR,
+    item(params.t("templates:menu.save"), () => params.saveAsTemplate(params.cardId)),
+    item(params.t("templates:menu.apply"), () => params.applyTemplate(params.cardId)),
     SEPARATOR,
     item(params.t("common:action.duplicate"), () => params.duplicateCard(params.cardId)),
     item(params.t("common:menu.deleteCard"), () => params.deleteCard(params.cardId), {

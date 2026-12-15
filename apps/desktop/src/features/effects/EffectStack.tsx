@@ -49,6 +49,7 @@ import {
   maskSourcePatch,
   presetChangePatch,
 } from "./effectOps"
+import { LayerPresetPicker, type LayerPresetUi } from "./LayerPresetPicker"
 
 export interface EffectStackProps {
   /** 本面板所编辑目标的类型，用于过滤「＋ 添加效果」菜单（见注册表的 `scope`）。 */
@@ -70,6 +71,8 @@ export interface EffectStackProps {
    * 由预览面板接管指针、画完再落盘写回 path。
    */
   onPaintErase: (id: string) => void
+  /** 图层预设行（只在渐变效果面板顶部渲染）；无图层上下文时省略。 */
+  preset?: LayerPresetUi
 }
 
 /**
@@ -118,6 +121,7 @@ export function EffectFields({
   onUpdate,
   onPickImage,
   onPaintErase,
+  preset,
 }: {
   effect: Effect
   /** 本面板所编辑目标的类型；字段级 `scope` 据此过滤（见 `fieldsForScope`）。 */
@@ -125,6 +129,8 @@ export function EffectFields({
   onUpdate: (id: string, patch: Partial<EffectParams>) => void
   onPickImage: (id: string, fieldKey: string) => void
   onPaintErase: (id: string) => void
+  /** 图层预设行（只在渐变效果上渲染）。 */
+  preset?: LayerPresetUi
 }) {
   const { t } = useTranslation("effect")
   // 第二把 t：绑定 `layer` 命名空间。预设下拉的文案（`maskPreset.preset.*`）归 `layer`，
@@ -146,8 +152,13 @@ export function EffectFields({
   // 标注回统一描述类型后，可选属性恢复为可选。
   const fields: readonly FieldDescriptor[] = fieldsForScope(effect.kind, scope)
 
+  // 图层全息预设行：只在渐变效果上出现；点触发按钮弹层选择（由父组件调用 store）。
+  const presetRow =
+    effect.kind === "gradient" && preset ? <LayerPresetPicker preset={preset} /> : null
+
   return (
     <>
+      {presetRow}
       {fields.map((field) => {
         // 条件字段（如渐变的「角度」只在平行模式出现）在条件不满足时整行不渲染。
         if (field.visibleWhen && !field.visibleWhen(params)) return null
@@ -375,6 +386,7 @@ function EffectRow({
   onMove,
   onPickImage,
   onPaintErase,
+  preset,
   moveUpIndex,
   moveDownIndex,
 }: {
@@ -393,6 +405,8 @@ function EffectRow({
   onMove: (id: string, toIndex: number) => void
   onPickImage: (id: string, fieldKey: string) => void
   onPaintErase: (id: string) => void
+  /** 图层预设行（只在渐变效果上渲染）。 */
+  preset?: LayerPresetUi
   /** 上移目标（全列表下标）；null = 组内已是首条，按钮置灰。 */
   moveUpIndex: number | null
   /** 下移目标（全列表下标）；null = 组内已是末条。 */
@@ -456,6 +470,7 @@ function EffectRow({
           onUpdate={onUpdate}
           onPickImage={onPickImage}
           onPaintErase={onPaintErase}
+          preset={preset}
         />
       )}
     </div>
@@ -473,6 +488,7 @@ export function EffectStack({
   onUpdate,
   onPickImage,
   onPaintErase,
+  preset,
 }: EffectStackProps) {
   const { t } = useTranslation("effect")
   // 展开态是纯视图状态，不进 store——它不该进撤销栈，重渲染也不该被撤销历史牵动。
@@ -524,6 +540,7 @@ export function EffectStack({
                 onMove={onMove}
                 onPickImage={onPickImage}
                 onPaintErase={onPaintErase}
+                preset={preset}
                 moveUpIndex={role === "phase" ? siblingTargetIndex(effects, effect.id, -1) : null}
                 moveDownIndex={role === "phase" ? siblingTargetIndex(effects, effect.id, 1) : null}
               />

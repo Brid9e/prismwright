@@ -34,7 +34,7 @@ describe("文字通路的 uniform", () => {
 describe("文字合成", () => {
   it("文字盖在「图片 + 全息」之上，按 over 合成", () => {
     expect(LAYER_FRAGMENT).toContain("float textA = 0.0;")
-    expect(LAYER_FRAGMENT).toContain("vec4 tx = texture2D(uTextMap, vUv);")
+    expect(LAYER_FRAGMENT).toContain("vec4 tx = texture2D(uTextMap, pUv);")
     expect(LAYER_FRAGMENT).toContain("float outA = textA + sceneA * (1.0 - textA);")
     expect(LAYER_FRAGMENT).toContain(
       "(textC * textA + sceneC * sceneA * (1.0 - textA)) / outA",

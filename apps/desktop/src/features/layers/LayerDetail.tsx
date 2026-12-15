@@ -10,11 +10,18 @@
 import { Sparkles } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { findLayerById, type CardFace } from "@prismwright/schema"
+import {
+  matchLayerPreset,
+  matchLayerPresetPalette,
+  type LayerPresetId,
+} from "@prismwright/renderer/v1"
 import { usePackStore, type EffectTarget, type FaceRef } from "../../store/packStore"
 import { useUiStore } from "../../store/uiStore"
 import { packFs } from "../../tauri/pack-fs"
 import { EmptyState } from "../../ui/EmptyState"
+import { PropertyRow } from "../../ui/PropertyRow"
 import { SectionCard } from "../../ui/Section"
+import { Slider } from "../../ui/Slider"
 import { displayLayerName } from "../cards/display"
 import { importErrorMessage } from "../assets/import-error"
 import { EffectStack } from "../effects/EffectStack"
@@ -40,6 +47,8 @@ export function LayerDetail({
   const addEffect = usePackStore((s) => s.addEffect)
   const removeEffect = usePackStore((s) => s.removeEffect)
   const updateEffect = usePackStore((s) => s.updateEffect)
+  const updateLayer = usePackStore((s) => s.updateLayer)
+  const applyLayerPreset = usePackStore((s) => s.applyLayerPreset)
   const moveEffect = usePackStore((s) => s.moveEffect)
   const requestErasePaint = useUiStore((s) => s.requestErasePaint)
 
@@ -78,30 +87,73 @@ export function LayerDetail({
     // 不再只处理 unsupported-format 一种——否则其余三种是「点了没反应」。
     if (!result.ok) window.alert(importErrorMessage(result, tErrors))
   }
-  if (layer.kind === "text") {
-    return <EmptyState icon={Sparkles} title={t("effectsOnText")} />
+  // 渐变面板的图层预设行：完全匹配 → 高亮；只匹配到调色板（其它参数被改过）→「已调整」。
+  const activePreset = matchLayerPreset(layer)
+  const palettePreset = activePreset ?? matchLayerPresetPalette(layer)
+  const presetUi = {
+    activeId: activePreset,
+    paletteId: palettePreset,
+    onApply: (id: LayerPresetId) => applyLayerPreset(faceRef, layerId, id),
   }
+  const motionDisabled = layer.kind === "adjustment" || layer.locked
 
   return (
     <div className="flex flex-col gap-2">
       <SectionCard title={displayLayerName(layer, t)}>
-        <EffectStack
-          scope="layer"
-          adjustment={layer.kind === "adjustment"}
-          effects={layer.effects}
-          onAdd={(kind) => addEffect(faceRef, effectTarget, kind)}
-          onRemove={(id) => removeEffect(faceRef, effectTarget, id)}
-          onToggle={(id) => {
-            const e = layer.effects.find((x) => x.id === id)
-            if (e) updateEffect(faceRef, effectTarget, id, { enabled: !e.enabled })
-          }}
-          onMove={(id, toIndex) => moveEffect(faceRef, effectTarget, id, toIndex)}
-          onUpdate={(id, patch) => updateEffect(faceRef, effectTarget, id, patch)}
-          onPickImage={(id, fieldKey) => void pickImage(id, fieldKey)}
-          onPaintErase={(id) =>
-            requestErasePaint({ ref: faceRef, target: effectTarget, effectId: id })
-          }
-        />
+        {layer.kind === "text" ? (
+          <EmptyState icon={Sparkles} title={t("effectsOnText")} />
+        ) : (
+          <EffectStack
+            scope="layer"
+            adjustment={layer.kind === "adjustment"}
+            effects={layer.effects}
+            onAdd={(kind) => addEffect(faceRef, effectTarget, kind)}
+            onRemove={(id) => removeEffect(faceRef, effectTarget, id)}
+            onToggle={(id) => {
+              const e = layer.effects.find((x) => x.id === id)
+              if (e) updateEffect(faceRef, effectTarget, id, { enabled: !e.enabled })
+            }}
+            onMove={(id, toIndex) => moveEffect(faceRef, effectTarget, id, toIndex)}
+            onUpdate={(id, patch) => updateEffect(faceRef, effectTarget, id, patch)}
+            onPickImage={(id, fieldKey) => void pickImage(id, fieldKey)}
+            onPaintErase={(id) =>
+              requestErasePaint({ ref: faceRef, target: effectTarget, effectId: id })
+            }
+            preset={presetUi}
+          />
+        )}
+        {/* 视差 / 距离放在效果栈下方：倾角带动本层内容浮动的幅度，以及缩放带来的前后空间感。 */}
+        <div className="mt-3 flex flex-col border-t border-line-soft pt-2">
+          <div className="select-none px-0 py-1 text-num font-medium uppercase tracking-wide text-disabled">
+            {t("motion.title")}
+          </div>
+          <PropertyRow label={t("field.parallax")} grow reserveControlSpace>
+            <Slider
+              value={layer.parallax}
+              disabled={motionDisabled}
+              min={-1}
+              max={1}
+              step={0.01}
+              defaultValue={0}
+              resetLabel={t("reset")}
+              ariaLabel={t("field.parallax")}
+              onChange={(parallax) => updateLayer(faceRef, layerId, { parallax })}
+            />
+          </PropertyRow>
+          <PropertyRow label={t("field.distance")} grow reserveControlSpace>
+            <Slider
+              value={layer.distance}
+              disabled={motionDisabled}
+              min={-1}
+              max={1}
+              step={0.01}
+              defaultValue={0}
+              resetLabel={t("reset")}
+              ariaLabel={t("field.distance")}
+              onChange={(distance) => updateLayer(faceRef, layerId, { distance })}
+            />
+          </PropertyRow>
+        </div>
       </SectionCard>
     </div>
   )

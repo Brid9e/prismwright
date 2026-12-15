@@ -25,7 +25,19 @@
 export type Rarity = "common" | "rare" | "epic" | "legendary"
 
 /** 图层与下层的混合模式，取值对齐 canvas `globalCompositeOperation`。 */
-export type BlendMode = "add" | "normal" | "screen" | "multiply" | "shadow"
+export type BlendMode =
+  | "add"
+  | "normal"
+  | "screen"
+  | "multiply"
+  | "shadow"
+  // 需要「按底图逐像素混合」的 CSS 混合模式（渲染器在特殊图层上前置画布快照）。
+  | "overlay"
+  | "color-dodge"
+  | "hard-light"
+  | "soft-light"
+  | "exclusion"
+  | "lighten"
 
 /** 蒙版语义：`line` = 暗线处出全息（对齐 buling 线稿）；`fill` = 亮区出全息。 */
 export type MaskMode = "line" | "fill"
@@ -297,6 +309,17 @@ export interface GlossParams {
    * 作为蒙版时，{@link asMask} 的覆盖率也用同一个剖面，故它同时决定蒙版边缘的软硬。
    */
   softness: number
+  /**
+   * 闪点强度，0–1。默认 **0**（没有闪点，旧系列逐像素不变）。
+   *
+   * 光泽的加光里叠加一层哈希星点：随机位置 / 大小 / 亮度，亮度随倾斜掠射变化。
+   * 与光带同一路径（跟随图层蒙版 / 不透明度）；`asMask` 条目跳过闪点。
+   */
+  sparkle: number
+  /** 闪点密度，0–1（越大星点越多）。默认 0.5。 */
+  sparkleDensity: number
+  /** 闪点大小倍率，0.5–2。默认 1。 */
+  sparkleSize: number
 }
 
 /**
@@ -666,6 +689,18 @@ export interface Layer {
   blend: BlendMode
   /** 图层整体不透明度，0–1，默认 1。 */
   opacity: number
+  /**
+   * 视差：卡片倾斜 / 摆动时本层内容相对卡面的位移方向与幅度（−1–1，默认 0 = 不动）。
+   *
+   * 正 / 负决定位移方向，数值决定幅度；驱动来自现有 tilt（拖动 / 空闲摆动 / 导出摆动）。
+   * 只移动内容与效果采样，卡面轮廓与蒙版固定在卡面空间。见渲染器 `parallax.ts`。
+   */
+  parallax: number
+  /**
+   * 距离感：近大远小（−1–1，默认 0 = 原始大小）。正 = 更近（放大），负 = 更远（缩小）。
+   * 与 {@link parallax} 配合可做背景 / 前景的空间层次；静态缩放，无倾斜时也生效。
+   */
+  distance: number
   /** 图层形态。默认 "normal"（普通全息图层）。调整层本身不绘制，只把效果传给同组下方。 */
   kind: LayerKind
   /** 文字参数；仅 kind === "text" 时参与渲染，其余图层恒为 null。默认 null。 */

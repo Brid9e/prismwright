@@ -64,6 +64,10 @@ export interface EffectUniformArrays {
   uGlossOffsetY: number[]
   /** 羽化（0–1）：1 = 从中心一路渐隐（旧画法），0 = 硬边。 */
   uGlossSoftness: number[]
+  /** 闪点强度 / 密度 / 大小（默认 0 / 0.5 / 1；0 = 无闪点，旧画面不变）。 */
+  uGlossSparkle: number[]
+  uGlossSparkleDensity: number[]
+  uGlossSparkleSize: number[]
   // alpha：程序化蒙版
   uMaskPresetCount: number
   uMaskPresetSides: number[]
@@ -191,6 +195,9 @@ export function toEffectUniforms(
     uGlossOffsetX: fill(GLOSS_MAX, pack(glossItems, "offsetX")),
     uGlossOffsetY: fill(GLOSS_MAX, pack(glossItems, "offsetY")),
     uGlossSoftness: fill(GLOSS_MAX, pack(glossItems, "softness")),
+    uGlossSparkle: fill(GLOSS_MAX, pack(glossItems, "sparkle")),
+    uGlossSparkleDensity: fill(GLOSS_MAX, pack(glossItems, "sparkleDensity")),
+    uGlossSparkleSize: fill(GLOSS_MAX, pack(glossItems, "sparkleSize")),
 
     uHoloGridCount: gridItems.length,
     uHoloGridFamilies: fill(HOLO_GRID_MAX, pack(gridItems, "families")),

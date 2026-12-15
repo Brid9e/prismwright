@@ -39,6 +39,7 @@ import {
   resolveEffectiveEffects,
   resolveImage,
   resolveImageMask,
+  type BlendMode,
   type CardFace,
 } from "@prismwright/schema"
 import type { CardView, CardViewOptions, FlipState } from "./types"
@@ -63,9 +64,16 @@ import {
   createGlassOverlayMaterial,
 } from "./materials/glass-overlay-material"
 import { createEnvironmentTexture } from "./environment"
+import {
+  createBackdropSnapshot,
+  isBackdropBlend,
+  renderWithBackdropBlends,
+  type BackdropRenderItem,
+} from "./backdrop-blend"
 import { glossMaskParams } from "./effects/gloss-mask"
 import { createMysteryFace, type MysteryFace } from "./mystery-face"
 import { capVelocity, dragTilt, idleSway, springStep, type Tilt } from "./tilt"
+import { faceParallaxTilt, parallaxOffset, parallaxScale } from "./parallax"
 import {
   FLIP_START,
   dragFlip,
@@ -134,6 +142,8 @@ export function createCardView(opts: CardViewOptions): CardView {
   const textCache = new TextTextureCache({ aspect })
   /** 无底图时的占位纯色纹理；整场共用一份，避免逐次重建产生泄漏。 */
   const placeholderTexture = createPlaceholderTexture()
+  /** 底图混合模式用的画布快照（只在出现特殊混合图层时被填充）。 */
+  const backdropSnapshot = createBackdropSnapshot()
 
   let card: CardFace = opts.card
   /**
@@ -155,6 +165,8 @@ export function createCardView(opts: CardViewOptions): CardView {
     baseMat: ShaderMaterial
     meshes: Mesh[]
     mats: ShaderMaterial[]
+    blends: BlendMode[]
+    motion: Array<{ parallax: number; distance: number }>
   }
 
   /** 一面的场景挂载点：组里放底色网格与图层网格，`rebuild` 时整体换入。 */
@@ -164,6 +176,10 @@ export function createCardView(opts: CardViewOptions): CardView {
     baseMat: ShaderMaterial | null
     layers: Mesh[]
     layerMats: ShaderMaterial[]
+    /** 与 `layers` 同序的图层混合模式（底图快照分段渲染要用）。 */
+    layerBlends: BlendMode[]
+    /** 与 `layers` 同序的图层视差 / 距离感参数。 */
+    layerMotion: Array<{ parallax: number; distance: number }>
   }
 
   // 场景：一个 cardGroup 承载两面与侧壁，旋转（倾斜 + 翻面）只写在它身上。
@@ -218,6 +234,8 @@ export function createCardView(opts: CardViewOptions): CardView {
     baseMat: null,
     layers: [],
     layerMats: [],
+    layerBlends: [],
+    layerMotion: [],
   }
   const backStack: FaceStack = {
     group: backGroup,
@@ -225,6 +243,8 @@ export function createCardView(opts: CardViewOptions): CardView {
     baseMat: null,
     layers: [],
     layerMats: [],
+    layerBlends: [],
+    layerMotion: [],
   }
 
   // 厚度：只画侧壁的挤出板，夹在两面之间。正视角看不见，倾斜时露出那条边（见 card-scene）。
@@ -369,6 +389,8 @@ export function createCardView(opts: CardViewOptions): CardView {
     // 索引 i 驱动 z 与 renderOrder，故过滤后的序列必须连续编号（用 entries 的下标，而非原数组下标）。
     const nextMeshes: Mesh[] = []
     const nextMats: ShaderMaterial[] = []
+    const nextBlends: BlendMode[] = []
+    const nextMotion: Array<{ parallax: number; distance: number }> = []
     let z = LAYER_Z_STEP
     for (let i = 0; i < renderEntries.length; i++) {
       const { layer, ancestors } = renderEntries[i]
@@ -436,16 +458,27 @@ export function createCardView(opts: CardViewOptions): CardView {
         backgroundColor: face.baseColor,
         aspect,
         cornerRadius,
+        ...(isBackdropBlend(layer.blend)
+          ? { backdrop: { snapshot: backdropSnapshot, mode: layer.blend } }
+          : {}),
       })
       const mesh = new Mesh(geometry, mat)
       mesh.position.z = z
       mesh.renderOrder = i + 1
       nextMeshes.push(mesh)
       nextMats.push(mat)
+      nextBlends.push(layer.blend)
+      nextMotion.push({ parallax: layer.parallax, distance: layer.distance })
       z += LAYER_Z_STEP
     }
 
-    return { baseMat: nextBaseMat, meshes: nextMeshes, mats: nextMats }
+    return {
+      baseMat: nextBaseMat,
+      meshes: nextMeshes,
+      mats: nextMats,
+      blends: nextBlends,
+      motion: nextMotion,
+    }
   }
 
   /** 释放一份尚未换入的构建结果（重建被取代 / 另一面失败时）。 */
@@ -466,6 +499,8 @@ export function createCardView(opts: CardViewOptions): CardView {
     stack.layers.length = 0
     stack.layers.push(...parts.meshes)
     stack.layerMats = parts.mats
+    stack.layerBlends = parts.blends
+    stack.layerMotion = parts.motion
   }
 
   /**
@@ -771,7 +806,33 @@ export function createCardView(opts: CardViewOptions): CardView {
       applyTilt()
       updateUniforms()
       notifyFlip(revealedNow)
-      renderer.render(scene, camera)
+      // 当前可见面若有需要底图快照的混合模式（且该图层可见），走分段渲染；否则保持原单次渲染。
+      const backNow = back !== null && !frontVisible(tilt.y)
+      const stack = backNow ? backStack : frontStack
+      // 逐层视差 / 距离：按当前朝向的相对静止角写 uniform（背面 / 翻转落定都要扣掉静止角）。
+      const parTilt = faceParallaxTilt(tilt, backNow, landed)
+      for (let i = 0; i < stack.layerMats.length; i++) {
+        const mat = stack.layerMats[i]
+        const motion = stack.layerMotion[i]
+        if (!mat.uniforms.uParallax || !motion) continue
+        const [ox, oy] = parallaxOffset(parTilt, motion.parallax)
+        mat.uniforms.uParallax.value.set(ox, oy)
+        mat.uniforms.uParallaxScale.value = parallaxScale(motion.distance)
+      }
+      const hasVisibleBackdrop = stack.layerBlends.some(
+        (b, i) => isBackdropBlend(b) && stack.layers[i]?.visible === true,
+      )
+      if (hasVisibleBackdrop) {
+        const items: BackdropRenderItem[] = [
+          { object: slab, blend: "normal" },
+          { object: stack.baseMesh, blend: "normal" },
+          ...stack.layers.map((m, i) => ({ object: m, blend: stack.layerBlends[i] })),
+          { object: backNow ? backGlassMesh : frontGlassMesh, blend: "normal" },
+        ]
+        renderWithBackdropBlends(renderer, scene, camera, items, backdropSnapshot)
+      } else {
+        renderer.render(scene, camera)
+      }
       dirty = false
     }
   }
@@ -892,6 +953,7 @@ export function createCardView(opts: CardViewOptions): CardView {
       cardGroup.remove(slab)
       disposeSlab(slab)
       geometry.dispose()
+      backdropSnapshot.texture.dispose()
       placeholderTexture.dispose()
       // 还没揭晓就销毁视图（抽卡中途离开页面）时，底纹也得放掉。
       mystery?.dispose()

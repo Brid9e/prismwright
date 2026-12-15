@@ -1,7 +1,7 @@
 /**
  * i18n 初始化。
  *
- * 资源静态打包而非走 http backend：只有两种语言、八个命名空间，打包进产物比
+ * 资源静态打包而非走 http backend：只有两种语言、十个命名空间，打包进产物比
  * 运行时异步加载更简单、也避免首屏闪出 key。
  *
  * 语言持久化不在这里——`initI18n` 只负责把已确定的语言装上去，读取/写入由
@@ -19,6 +19,7 @@ import zhSettings from "./locales/zh-CN/settings.json"
 import zhEffect from "./locales/zh-CN/effect.json"
 import zhExport from "./locales/zh-CN/export.json"
 import zhBundle from "./locales/zh-CN/bundle.json"
+import zhTemplates from "./locales/zh-CN/templates.json"
 import enCommon from "./locales/en/common.json"
 import enEditor from "./locales/en/editor.json"
 import enCard from "./locales/en/card.json"
@@ -28,6 +29,7 @@ import enSettings from "./locales/en/settings.json"
 import enEffect from "./locales/en/effect.json"
 import enExport from "./locales/en/export.json"
 import enBundle from "./locales/en/bundle.json"
+import enTemplates from "./locales/en/templates.json"
 
 /** 支持的语言。`zh-CN` 为回退语言。 */
 export const SUPPORTED_LANGUAGES = ["zh-CN", "en"] as const
@@ -46,6 +48,7 @@ export const NAMESPACES = [
   "effect",
   "export",
   "bundle",
+  "templates",
 ] as const
 
 const resources = {
@@ -59,6 +62,7 @@ const resources = {
     effect: zhEffect,
     export: zhExport,
     bundle: zhBundle,
+    templates: zhTemplates,
   },
   en: {
     common: enCommon,
@@ -70,6 +74,7 @@ const resources = {
     effect: enEffect,
     export: enExport,
     bundle: enBundle,
+    templates: enTemplates,
   },
 }
 

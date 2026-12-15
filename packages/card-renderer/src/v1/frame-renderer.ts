@@ -34,6 +34,7 @@ import {
   resolveEraseMask,
   resolveImage,
   resolveImageMask,
+  type BlendMode,
   type CardFace,
 } from "@prismwright/schema"
 import type { ResolveAsset } from "./types"
@@ -46,6 +47,11 @@ import {
   createGlassOverlayMaterial,
 } from "./materials/glass-overlay-material"
 import { createEnvironmentTexture } from "./environment"
+import {
+  createBackdropSnapshot,
+  isBackdropBlend,
+  renderWithBackdropBlends,
+} from "./backdrop-blend"
 import { glossMaskParams } from "./effects/gloss-mask"
 import { colorFromHex } from "./color"
 import { BASE_DISTANCE } from "./zoom"
@@ -58,6 +64,7 @@ import {
   fitFov,
 } from "./card-scene"
 import type { Tilt } from "./tilt"
+import { parallaxOffset, parallaxScale } from "./parallax"
 
 /**
  * 带倾角的导出所用相机距离余量（倍率）。
@@ -156,6 +163,8 @@ export async function createCardFrameRenderer(
   /** 文字纹理缓存：导出与预览走同一份缓存规则。 */
   const textCache = new TextTextureCache({ aspect })
   const placeholderTexture = createPlaceholderTexture()
+  /** 底图混合模式用的画布快照（首次需要时被填充；无特殊混合图层时不使用）。 */
+  const backdropSnapshot = createBackdropSnapshot()
 
   const baseMesh = new Mesh(geometry)
   baseMesh.renderOrder = 0
@@ -186,8 +195,14 @@ export async function createCardFrameRenderer(
 
   const layerGroup: Mesh[] = []
   const layerMats: ShaderMaterial[] = []
+  /** 与 `layerGroup` 同序的图层混合模式（底图快照分段渲染要用）。 */
+  const layerBlends: BlendMode[] = []
+  /** 与 `layerGroup` 同序的图层视差 / 距离感参数。 */
+  const layerMotion: Array<{ parallax: number; distance: number }> = []
   let baseMat: ShaderMaterial | null = null
   let disposed = false
+  /** 是否存在需要底图快照的图层混合模式（无 → 保持原单次 render 路径）。 */
+  let hasBackdropBlend = false
 
   try {
     // 卡面只有底色；图片 / 蒙版 / 效果都在图层上。
@@ -276,6 +291,9 @@ export async function createCardFrameRenderer(
         backgroundColor: card.baseColor,
         aspect,
         cornerRadius,
+        ...(isBackdropBlend(layer.blend)
+          ? { backdrop: { snapshot: backdropSnapshot, mode: layer.blend } }
+          : {}),
       })
       const mesh = new Mesh(geometry, mat)
       mesh.position.z = z
@@ -283,13 +301,15 @@ export async function createCardFrameRenderer(
       scene.add(mesh)
       layerGroup.push(mesh)
       layerMats.push(mat)
+      layerBlends.push(layer.blend)
+      layerMotion.push({ parallax: layer.parallax, distance: layer.distance })
       z += LAYER_Z_STEP
     }
 
     // 相机固定不动，故位置只需写入一次（交互视图则逐帧同步）。
     for (const mat of layerMats) mat.uniforms.uCameraPosition.value.copy(camera.position)
-  } catch (err) {
-    // 构建中途失败：把已建资源释放掉再抛出，避免半成品 canvas 与纹理泄漏。
+    hasBackdropBlend = layerBlends.some(isBackdropBlend)
+  } catch (err) {    // 构建中途失败：把已建资源释放掉再抛出，避免半成品 canvas 与纹理泄漏。
     dispose()
     throw err
   }
@@ -307,6 +327,7 @@ export async function createCardFrameRenderer(
     slab.geometry.dispose()
     for (const mat of slab.material as unknown[]) (mat as { dispose(): void }).dispose()
     geometry.dispose()
+    backdropSnapshot.texture.dispose()
     placeholderTexture.dispose()
     textCache.dispose()
     cache.dispose()
@@ -327,7 +348,31 @@ export async function createCardFrameRenderer(
       for (const m of layerGroup) m.rotation.set(t.x, t.y, 0)
       // 只有图层随时间流动；卡面底图不含相位项，不接 uTime。
       for (const mat of layerMats) mat.uniforms.uTime.value = time
-      renderer.render(scene, camera)
+      // 视差 / 距离：导出帧与交互视图同一套公式（这里只有正面，无需扣静止角）。
+      for (let i = 0; i < layerMats.length; i++) {
+        const mat = layerMats[i]
+        const motion = layerMotion[i]
+        if (!mat.uniforms.uParallax || !motion) continue
+        const [ox, oy] = parallaxOffset(t, motion.parallax)
+        mat.uniforms.uParallax.value.set(ox, oy)
+        mat.uniforms.uParallaxScale.value = parallaxScale(motion.distance)
+      }
+      if (hasBackdropBlend) {
+        renderWithBackdropBlends(
+          renderer,
+          scene,
+          camera,
+          [
+            { object: slab, blend: "normal" },
+            { object: baseMesh, blend: "normal" },
+            ...layerGroup.map((m, i) => ({ object: m, blend: layerBlends[i] })),
+            { object: glassMesh, blend: "normal" },
+          ],
+          backdropSnapshot,
+        )
+      } else {
+        renderer.render(scene, camera)
+      }
       // 绘制已进缓冲（`preserveDrawingBuffer` 保证 `toBlob` 仍能读到本帧），随即把网格转回正视角：
       // 每次调用结束都让渲染器停在默认姿态，不必依赖「下一帧开头会重新赋值」这一隐式假设。
       baseMesh.rotation.set(0, 0, 0)

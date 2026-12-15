@@ -123,6 +123,10 @@ uniform float uGlossOffsetX[GLOSS_MAX];
 uniform float uGlossOffsetY[GLOSS_MAX];
 // 羽化（0–1）：光带边缘往内渐隐的比例。1 = 从中心一路渐隐（旧画法），0 = 硬边。
 uniform float uGlossSoftness[GLOSS_MAX];
+// 闪点（星点）：强度（默认 0 = 不出闪点）/ 密度 / 大小倍率。
+uniform float uGlossSparkle[GLOSS_MAX];
+uniform float uGlossSparkleDensity[GLOSS_MAX];
+uniform float uGlossSparkleSize[GLOSS_MAX];
 
 // alpha 程序化蒙版（乘权重）。
 uniform float uMaskPresetCount;
@@ -862,6 +866,25 @@ vec3 glossBands(vec3 baseColor, vec2 uv, float moireSum, float viewX) {
       float band = bandSoft * 0.08 + bandBright * 0.25;
       float ga = uGlossAlpha[g];
       vec3 bandColor = uGlossColor[g] * band * uGlossIntensity[g] * ga;
+      // 闪点（星点）：哈希网格里的随机亮点，随视角掠射闪动；强度 0 时整段跳过，
+      // 旧画面（sparkle 默认 0）逐像素不变。
+      float sp = uGlossSparkle[g];
+      if (sp > 0.0) {
+        vec2 spos = vec2(uv.x * uAspect, uv.y);
+        float cells = mix(18.0, 88.0, clamp(uGlossSparkleDensity[g], 0.0, 1.0));
+        vec2 gp = spos * cells;
+        vec2 scell = floor(gp);
+        vec2 sf = fract(gp) - 0.5;
+        float sh = hash21(scell);
+        float spresent = step(0.7, sh);
+        vec2 sjitter = (vec2(hash21(scell + 3.7), hash21(scell + 9.1)) - 0.5) * 0.6;
+        float sd = length(sf - sjitter);
+        float ssize = max(uGlossSparkleSize[g], 0.25);
+        float score = pow(max(0.0, 1.0 - sd / (0.30 * ssize)), 4.0);
+        float stwinkle = 0.35 + 0.65 * (0.5 + 0.5 * sin(sh * 37.0 + viewX * 8.0));
+        float sparkle = spresent * score * stwinkle;
+        bandColor += uGlossColor[g] * (sparkle * sp * uGlossIntensity[g] * ga * 1.1);
+      }
       float darken = 1.0 - 0.2 * uGlossIntensity[g] * ga;
       rgb = rgb * darken + bandColor;
     }

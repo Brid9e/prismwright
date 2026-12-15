@@ -114,10 +114,19 @@ export const LAYER_FRAGMENT = /* glsl */ `
 uniform sampler2D uMask;
 uniform vec3 uCameraPosition;
 uniform float uAspect;
+#ifdef BACKDROP_BLEND
+// 底图快照（画布当前内容，sRGB / 屏幕空间）与输出分辨率；仅在「按底图混合」的材质变体里启用。
+uniform sampler2D uBackdrop;
+uniform vec2 uResolution;
+uniform float uBackdropBlend;
+#endif
 uniform float uCornerRadius;
 uniform float uHoloMix;
 uniform float uHoloAlpha;
 uniform float uOpacity;
+// 图层视差 / 距离感：内容采样坐标的平移（UV）与围绕卡心的缩放（1 = 原大小）。
+uniform vec2 uParallax;
+uniform float uParallaxScale;
 // 1 = 本层出全息箔；0 = 纯蒙版（palette 色标为空）——本层不出箔，仅以蒙版裁切子树。
 uniform float uHasHolo;
 // 调色板合成：0 = 色带（palette），1 = 叠色式 delta lerp + HSL 蓝偏。
@@ -314,6 +323,51 @@ vec2 normalMapUv(vec2 uv) {
   return imageSampleUv(uv).xy;
 }
 
+#ifdef BACKDROP_BLEND
+// ── 底图混合（CSS / W3C 公式，sRGB 空间） ───────────────────────────────────
+vec3 backdropLinearToSRGB(vec3 c) {
+  vec3 lo = c * 12.92;
+  vec3 hi = 1.055 * pow(max(c, vec3(0.0)), vec3(1.0 / 2.4)) - 0.055;
+  return mix(lo, hi, step(vec3(0.0031308), c));
+}
+
+vec3 backdropOverlay(vec3 b, vec3 s) {
+  return mix(2.0 * b * s, 1.0 - 2.0 * (1.0 - b) * (1.0 - s), step(vec3(0.5), b));
+}
+
+vec3 backdropHardLight(vec3 b, vec3 s) {
+  return mix(2.0 * b * s, 1.0 - 2.0 * (1.0 - b) * (1.0 - s), step(vec3(0.5), s));
+}
+
+vec3 backdropSoftLight(vec3 b, vec3 s) {
+  vec3 d = mix(((16.0 * b - 12.0) * b + 4.0) * b, sqrt(max(b, vec3(0.0))), step(vec3(0.25), b));
+  vec3 lo = b - (1.0 - 2.0 * s) * b * (1.0 - b);
+  vec3 hi = b + (2.0 * s - 1.0) * (d - b);
+  return mix(lo, hi, step(vec3(0.5), s));
+}
+
+vec3 backdropColorDodge(vec3 b, vec3 s) {
+  return clamp(b / max(1.0 - s, vec3(1e-4)), 0.0, 1.0);
+}
+
+vec3 backdropExclusion(vec3 b, vec3 s) {
+  return b + s - 2.0 * b * s;
+}
+
+vec3 backdropLighten(vec3 b, vec3 s) {
+  return max(b, s);
+}
+
+vec3 backdropBlendByCode(vec3 b, vec3 s, float code) {
+  if (code < 0.5) return backdropOverlay(b, s);
+  if (code < 1.5) return backdropColorDodge(b, s);
+  if (code < 2.5) return backdropHardLight(b, s);
+  if (code < 3.5) return backdropSoftLight(b, s);
+  if (code < 4.5) return backdropExclusion(b, s);
+  return backdropLighten(b, s);
+}
+#endif
+
 void main() {
   vec3 V = normalize(uCameraPosition - vWorldPos);
   vec3 N = normalize(vWorldNormal);
@@ -328,28 +382,31 @@ void main() {
   // 倾斜方向（未叠 bump）：左右 / 上下倾斜的符号相反，稍后给相位加一个带符号的平移，
   // 于是向左晃与向右晃的色带走向不再相同。平卡时 xy = 0，静止画面不受影响。
   vec2 tiltDir = N.xy;
+  // 视差 / 距离感：内容与效果采样坐标做平移 + 围绕卡心缩放；卡面轮廓与各类蒙版仍用 vUv
+  // （内容在固定的窗口里浮动，不会溢出卡边）。默认 scale=1 / parallax=(0,0) 时 pUv ≡ vUv。
+  vec2 pUv = (vUv - 0.5) / max(uParallaxScale, 0.1) + 0.5 - uParallax;
   // 法线（bump）：由本层图片（或继承来的卡面底图）的亮度差当场生成。两处一起改——N 给全息
   // 相位与反射，bUv 给效果图案的走势。关闭时 bUv ≡ vUv、N 不变、bumpShade ≡ 1，画面逐像素
   // 退回之前。bumpShade 是高度场在那束斜光下的明暗：没有内容可渲染成浮雕时，凹凸只靠它显形。
-  vec2 bUv = vUv;
+  vec2 bUv = pUv;
   vec3 bumpShade = vec3(1.0);
   if (uBumpSource > 0.5) {
     vec2 slope;
     if (uBumpMode > 0.5) {
       // 法线贴图自带形状，采样点跟着来源图走。
-      slope = normalMapSlope(normalMapUv(vUv), uBumpFlipY, uBumpInvert);
+      slope = normalMapSlope(normalMapUv(pUv), uBumpFlipY, uBumpInvert);
     } else {
       // 步长按卡宽换算，横竖细节尺度一致（uAspect = 宽 / 高）。
       vec2 dv = vec2(uBumpDetail / max(uAspect, 1e-4), uBumpDetail);
       slope = bumpSlope(
-        bumpHeightAt(vUv - vec2(dv.x, 0.0)),
-        bumpHeightAt(vUv + vec2(dv.x, 0.0)),
-        bumpHeightAt(vUv - vec2(0.0, dv.y)),
-        bumpHeightAt(vUv + vec2(0.0, dv.y)),
+        bumpHeightAt(pUv - vec2(dv.x, 0.0)),
+        bumpHeightAt(pUv + vec2(dv.x, 0.0)),
+        bumpHeightAt(pUv - vec2(0.0, dv.y)),
+        bumpHeightAt(pUv + vec2(0.0, dv.y)),
         uBumpInvert);
     }
     N = bumpNormal(N, normalize(vWorldTangent), normalize(vWorldBitangent), slope, uBumpStrength);
-    bUv = vUv + bumpWarp(slope, uBumpStrength, uBumpFlow);
+    bUv = pUv + bumpWarp(slope, uBumpStrength, uBumpFlow);
     bumpShade = bumpShadeAmount(slope, uBumpStrength, uBumpLight, uBumpLightAngle, mix(vec3(1.0), uBumpLightColor, uBumpLightAlpha));
   }
 
@@ -435,7 +492,7 @@ ${ancestorEraseGLSL()}
   float imgA = 0.0;
   vec3 imgC = vec3(0.0);
   if (uHasImage > 0.5) {
-    vec2 p = (vUv - 0.5) * vec2(uAspect, 1.0);
+    vec2 p = (pUv - 0.5) * vec2(uAspect, 1.0);
     vec2 q = p - uImageCenter;
     float c = cos(uImageRotation);
     float s = sin(uImageRotation);
@@ -455,7 +512,7 @@ ${ancestorEraseGLSL()}
   float textA = 0.0;
   vec3 textC = vec3(0.0);
   if (uHasText > 0.5) {
-    vec4 tx = texture2D(uTextMap, vUv);
+    vec4 tx = texture2D(uTextMap, pUv);
     textA = tx.a * mw * uOpacity * card * ancestorClip * erase;
     textC = tx.rgb;
     textC *= relief * bumpShade;
@@ -481,7 +538,7 @@ ${ancestorEraseGLSL()}
   // 整段替换 palette 的 holo 合成，覆盖仍由本层的蒙版 / 不透明度决定。
   if (uPaletteComposite > 0.5 && uHasHolo > 0.5
       && (uHasImage > 0.5 || uHasText > 0.5 || uHasFront > 0.5)) {
-    vec4 front = faceFrontSample(vUv);
+    vec4 front = faceFrontSample(pUv);
     vec3 content = uHasImage > 0.5 ? imgC : (uHasText > 0.5 ? textC : front.rgb);
     float contentA = uHasImage > 0.5
       ? imgA
@@ -492,7 +549,7 @@ ${ancestorEraseGLSL()}
   // 暗部颜色：只取图层的色相 / 饱和度，把它的亮度换成卡面底图的亮度，再按「暗度」给 alpha。
   // 于是暗处显花纹、亮处淡出；over 合成后像素亮度仍是底图亮度，卡牌明暗不变。
   if (uShadowMode > 0.5) {
-    float baseLum = baseFrontLum(vUv);
+    float baseLum = baseFrontLum(pUv);
     float dark = 1.0 - clamp(baseLum, 0.0, 1.0);
     float styleLum = dot(outC, vec3(0.299, 0.587, 0.114));
     outC = styleLum > 1e-3 ? outC * (baseLum / styleLum) : vec3(baseLum);
@@ -507,7 +564,22 @@ ${ancestorEraseGLSL()}
     outA = max(outA, cut * card * 0.5);
   }
   if (outA < 0.001) discard;
+#ifdef BACKDROP_BLEND
+  // 底图快照是画布当前像素（sRGB；半透明处按 alpha 反预乘）；本层颜色先线性 → sRGB，
+  // 在 sRGB 里做 CSS 混合，再按本层覆盖率混回底图；输出直接写画布（预乘 sRGB，不走
+  // colorspace_fragment）。
+  vec2 bdUv = gl_FragCoord.xy / uResolution;
+  vec4 bd = texture2D(uBackdrop, bdUv);
+  float ba = clamp(bd.a, 0.0, 1.0);
+  vec3 bdS = ba > 1e-4 ? bd.rgb / ba : vec3(0.0);
+  vec3 srcS = clamp(backdropLinearToSRGB(clamp(outC, 0.0, 1.0)), 0.0, 1.0);
+  vec3 blendedS = backdropBlendByCode(bdS, srcS, uBackdropBlend);
+  float aOut = clamp(outA + ba * (1.0 - outA), 0.0, 1.0);
+  vec3 colS = ba > 1e-4 ? mix(bdS, blendedS, outA) : srcS;
+  gl_FragColor = vec4(colS * aOut, aOut);
+#else
   gl_FragColor = vec4(outC, outA);
   #include <colorspace_fragment>
+#endif
 }
 `

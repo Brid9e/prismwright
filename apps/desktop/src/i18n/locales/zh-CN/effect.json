@@ -73,7 +73,10 @@
     "asMask": "作为蒙版",
     "offsetX": "偏移 X",
     "offsetY": "偏移 Y",
-    "softness": "羽化"
+    "softness": "羽化",
+    "sparkle": "闪点",
+    "sparkleDensity": "闪点密度",
+    "sparkleSize": "闪点大小"
   },
   "maskPreset": {
     "label": "程序化蒙版",
@@ -162,5 +165,23 @@
     "bumpLightColor": "光照颜色",
     "bumpInvert": "反转法线"
   },
-  "pattern": { "parallel": "平行", "radial": "光环", "rays": "放射" }
+  "pattern": {
+    "parallel": "平行",
+    "radial": "光环",
+    "rays": "放射"
+  },
+  "layerPreset": {
+    "holo": "全息",
+    "rainbow": "彩虹",
+    "gold": "金色蚀刻",
+    "silver": "银色蚀刻",
+    "npr": "平行膜",
+    "cosmos": "星河",
+    "laser": "镭射",
+    "glitter": "闪点",
+    "prism": "虹彩蚀刻",
+    "modified": "已调整",
+    "label": "预设",
+    "custom": "自定义"
+  }
 }

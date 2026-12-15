@@ -38,6 +38,8 @@ import { RenamePackDialog } from "../features/pack/RenamePackDialog"
 import { ExportDialog } from "../features/export/ExportDialog"
 import { BundleExportDialog } from "../features/bundle/BundleExportDialog"
 import { BundleImportDialog } from "../features/bundle/BundleImportDialog"
+import { SaveTemplateDialog } from "../features/templates/SaveTemplateDialog"
+import { TemplatePickerDialog } from "../features/templates/TemplatePickerDialog"
 import { StartScreen } from "../features/start/StartScreen"
 import { TitleBar } from "../features/titlebar/TitleBar"
 import { isDefaultBackPack } from "../features/default-back/default-back"
@@ -331,6 +333,8 @@ export default function App() {
       <ExportDialog previews={previews} />
       <BundleExportDialog />
       <BundleImportDialog />
+      <TemplatePickerDialog />
+      <SaveTemplateDialog />
       <CloseProgressDialog
         open={closeProgress !== null}
         progress={closeProgress}

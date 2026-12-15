@@ -43,7 +43,7 @@ import {
   type PackArtStyle,
   type TextParams,
 } from "@prismwright/schema"
-import { EFFECT_REGISTRY } from "@prismwright/renderer/v1"
+import { EFFECT_REGISTRY, layerPresetPatch, type LayerPresetId } from "@prismwright/renderer/v1"
 import { join } from "../app/path"
 import { prepareImportImage } from "../features/assets/compress"
 import { composeGroup } from "../features/flatten/compose"
@@ -613,6 +613,22 @@ export interface PackStoreState {
    */
   addEffect: (ref: FaceRef, target: EffectTarget, kind: EffectKind, opts?: UpdateOptions) => void
   /**
+   * 应用一个图层全息预设：把目标图层的 gradient / holoGrid / moire / gloss 换成配方，
+   * 并按配方设置 blend / opacity / holoAlpha。其它 kind 的效果与子层原样保留；单次 commit
+   * （一次撤销）。图层不存在 / 锁定（含祖先锁定）时静默拒绝，不写历史。
+   *
+   * @param ref - 目标卡面。
+   * @param layerId - 目标图层。
+   * @param preset - 预设 id（配方表见渲染器 layer-presets）。
+   * @param opts - 可选：可注入的当前时间。
+   */
+  applyLayerPreset: (
+    ref: FaceRef,
+    layerId: string,
+    preset: LayerPresetId,
+    opts?: UpdateOptions,
+  ) => void
+  /**
    * 从目标的效果栈按 id 删除一条效果。
    *
    * id 在目标上不存在时静默拒绝（列表不变、不入历史）。
@@ -759,6 +775,19 @@ export interface PackStoreState {
    * @returns 新卡片的 ID；当前没有打开系列时返回 `null`。
    */
   importCard: (card: Card, hidden: boolean) => string | null
+  /**
+   * 用一份卡面替换现有卡片的视觉内容（模板套用）。
+   *
+   * 保留 `id` / `num` / `name` / `notes` / `rarity`，只写入 `CardFace` 的七个字段；
+   * 传入的图层会被整棵重编 ID（与 `importCard` / `duplicateCard` 同一规则）。一次
+   * `commit`，可撤销。素材落盘由调用方（`features/templates/templates.ts`）在调用前完成。
+   *
+   * 若当前选中的图层在新卡面里已不存在，清空选择；不改变 `selectedCardId`。
+   *
+   * @param cardId - 目标卡片 ID（普通列表或隐藏列表）。
+   * @param face - 已改写资源路径的卡面。
+   */
+  replaceCardFace: (cardId: string, face: CardFace) => void
 }
 
 /**
@@ -1608,6 +1637,63 @@ export const usePackStore = create<PackStoreState>()((set, get) => ({
     )
   },
 
+  applyLayerPreset: (ref, layerId, preset, opts) => {
+    const { pack } = get()
+    if (!pack) return
+    const face = findFace(pack, ref)
+    if (!face || !findLayerById(face.layers, layerId)) return
+    if (isLayerLocked(face.layers, layerId)) return
+    const patch = layerPresetPatch(preset)
+    commitFace(
+      ref,
+      layerId,
+      [`effect.preset.${preset}`],
+      (f) => {
+        const layer = findLayerById(f.layers, layerId)
+        if (!layer) return
+        const kept = layer.effects.filter(
+          (e) =>
+            e.kind !== "gradient" &&
+            e.kind !== "holoGrid" &&
+            e.kind !== "moire" &&
+            e.kind !== "gloss",
+        )
+        const added: Effect[] = [
+          {
+            id: newId(),
+            kind: "gradient",
+            enabled: true,
+            params: structuredClone(patch.gradient),
+          },
+        ]
+        if (patch.holoGrid) {
+          added.push({
+            id: newId(),
+            kind: "holoGrid",
+            enabled: true,
+            params: structuredClone(patch.holoGrid),
+          })
+        }
+        if (patch.moire) {
+          added.push({
+            id: newId(),
+            kind: "moire",
+            enabled: true,
+            params: structuredClone(patch.moire),
+          })
+        }
+        for (const g of patch.gloss) {
+          added.push({ id: newId(), kind: "gloss", enabled: true, params: structuredClone(g) })
+        }
+        layer.effects = [...kept, ...added]
+        layer.blend = patch.blend
+        layer.opacity = patch.opacity
+        layer.holoAlpha = 1
+      },
+      opts,
+    )
+  },
+
   removeEffect: (ref, target, effectId, opts) => {
     const { pack } = get()
     if (
@@ -1980,6 +2066,41 @@ export const usePackStore = create<PackStoreState>()((set, get) => ({
     })
     set({ selectedCardId: copy.id, selectedLayerId: null, selectedLayerIds: [] })
     return copy.id
+  },
+
+  replaceCardFace: (cardId, face) => {
+    const { pack } = get()
+    if (!pack) return
+    // 找不到卡：安静无操作，不写一条什么都没改的历史。
+    if (!findCard(pack, cardId)) return
+
+    // 先按新卡面整棵重编图层 ID：外来图层可能与系列内其它卡共享 id。
+    const layers = face.layers.map((layer) => cloneLayerDeep(layer, layer.name))
+
+    get().commit((d) => {
+      const target = [...d.cards, ...d.hiddenCards].find((c) => c.id === cardId)
+      if (!target) return
+      target.baseColor = face.baseColor
+      target.finish = face.finish
+      target.glassStrength = face.glassStrength
+      target.glassRoughness = face.glassRoughness
+      target.glassTint = face.glassTint
+      target.cornerRadius = face.cornerRadius
+      target.layers = layers
+    })
+
+    // 选中的图层若在新卡面里不存在，清空 / 改选剩余项，避免右栏挂着一个已消失的层。
+    const { selectedLayerIds, selectedLayerId } = get()
+    const kept = selectedLayerIds.filter((id) => findLayerById(layers, id) !== null)
+    if (
+      kept.length !== selectedLayerIds.length ||
+      (selectedLayerId !== null && !kept.includes(selectedLayerId))
+    ) {
+      set({
+        selectedLayerIds: kept,
+        selectedLayerId: kept[kept.length - 1] ?? null,
+      })
+    }
   },
 }))
 

@@ -73,7 +73,10 @@
     "asMask": "Use as mask",
     "offsetX": "Offset X",
     "offsetY": "Offset Y",
-    "softness": "Feather"
+    "softness": "Feather",
+    "sparkle": "Sparkle",
+    "sparkleDensity": "Sparkle density",
+    "sparkleSize": "Sparkle size"
   },
   "maskPreset": {
     "label": "Procedural mask",
@@ -162,5 +165,23 @@
     "bumpLightColor": "Light color",
     "bumpInvert": "Invert bump"
   },
-  "pattern": { "parallel": "Parallel", "radial": "Radial", "rays": "Rays" }
+  "pattern": {
+    "parallel": "Parallel",
+    "radial": "Radial",
+    "rays": "Rays"
+  },
+  "layerPreset": {
+    "holo": "Holo",
+    "rainbow": "Rainbow",
+    "gold": "Gold Etched",
+    "silver": "Silver Etched",
+    "npr": "Parallel Film",
+    "cosmos": "Cosmos",
+    "laser": "Laser",
+    "glitter": "Glitter",
+    "prism": "Prismatic Etch",
+    "modified": "Modified",
+    "label": "Preset",
+    "custom": "Custom"
+  }
 }

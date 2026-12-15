@@ -35,7 +35,7 @@ describe("LayerSchema", () => {
   })
 
   it("拒绝未知的 blend", () => {
-    const bad = { ...validLayer, blend: "overlay" }
+    const bad = { ...validLayer, blend: "difference" }
     expect(() => LayerSchema.parse(bad)).toThrow()
   })
 

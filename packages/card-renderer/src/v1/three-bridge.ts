@@ -14,6 +14,7 @@ import {
   AdditiveBlending,
   CustomBlending,
   MultiplyBlending,
+  NoBlending,
   NormalBlending,
   OneFactor,
   OneMinusSrcColorFactor,
@@ -42,6 +43,14 @@ export function resolveBlending(mode: BlendName): BlendingConfig {
     case "shadow":
       // 片元已按「底色亮度」算好颜色与 alpha，直接走 over（见 shaders/layer.ts）。
       return { blending: NormalBlending }
+    case "overlay":
+    case "color-dodge":
+    case "hard-light":
+    case "soft-light":
+    case "exclusion":
+    case "lighten":
+      // 需要底图快照的混合模式：由 backdrop 变体的片元自行算好最终像素再写画布（NoBlending）。
+      return { blending: NoBlending }
     case "normal":
     default:
       return { blending: NormalBlending }

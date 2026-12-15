@@ -170,3 +170,49 @@ describe("EffectFields 擦除画笔", () => {
     expect(html).toContain("清除擦除")
   })
 })
+
+describe("EffectFields 图层预设行", () => {
+  const renderWithPreset = (preset: {
+    activeId: "holo" | "rainbow" | null
+    paletteId: "holo" | "rainbow" | null
+  }) =>
+    renderToStaticMarkup(
+      createElement(
+        TooltipProvider,
+        null,
+        createElement(EffectFields, {
+          effect: fx("gradient", "g"),
+          scope: "layer",
+          onUpdate: noop,
+          onPickImage: noop,
+          onPaintErase: noop,
+          preset: { ...preset, onApply: noop },
+        }),
+      ),
+    )
+
+  it("渐变效果给出紧凑触发器（显示当前预设名），不把 9 个芯片直接铺开", () => {
+    const html = renderWithPreset({ activeId: "holo", paletteId: "holo" })
+    expect(html).toContain("全息")
+    expect(html).toContain('aria-haspopup="dialog"')
+    expect(html).not.toContain("虹彩蚀刻")
+    expect(html).not.toContain("已调整")
+  })
+
+  it("只有调色板匹配时触发器显示「已调整」", () => {
+    const html = renderWithPreset({ activeId: null, paletteId: "rainbow" })
+    expect(html).toContain("彩虹")
+    expect(html).toContain("已调整")
+  })
+
+  it("完全自定义时触发器显示「自定义」", () => {
+    const html = renderWithPreset({ activeId: null, paletteId: null })
+    expect(html).toContain("自定义")
+  })
+
+  it("非渐变效果不渲染预设行", () => {
+    const html = renderFields(fx("gloss", "gl"), "layer")
+    expect(html).not.toContain("layerPreset")
+    expect(html).not.toContain("虹彩蚀刻")
+  })
+})

@@ -108,7 +108,20 @@ export const RaritySchema = z.enum(["common", "rare", "epic", "legendary"])
  * `add` / `normal` / `screen` / `multiply` 对应 canvas 合成操作；`shadow`（暗部颜色）不是
  * 固定混合函数——图层片元按卡面底图亮度把图层色相铺到暗部、保留底图亮度，再由 normal 合成。
  */
-export const BlendModeSchema = z.enum(["add", "normal", "screen", "multiply", "shadow"])
+export const BlendModeSchema = z.enum([
+  "add",
+  "normal",
+  "screen",
+  "multiply",
+  "shadow",
+  // CSS 混合模式：按下方已绘制内容逐像素混合（渲染器走画布快照，仅这些值触发）。
+  "overlay",
+  "color-dodge",
+  "hard-light",
+  "soft-light",
+  "exclusion",
+  "lighten",
+])
 
 /** 蒙版语义枚举，取值与手写类型 `MaskMode` 一致。 */
 export const MaskModeSchema = z.enum(["line", "fill"])
@@ -334,6 +347,10 @@ export const GlossParamsSchema = z.object({
   // 羽化：光带边缘从「宽度」往内渐隐的比例。1 = 从中心一路渐隐（改版前的画法，故取默认值，
   // 存量系列逐像素不变）；0 = 只剩 1e-4 的窄过渡，读作硬边。新增字段带默认值，不必升 schemaVersion。
   softness: z.number().min(0).max(1).default(1),
+  // 光泽的闪点（additive default：强度默认 0，旧系列逐像素不变，不必升 schemaVersion）。
+  sparkle: z.number().min(0).max(1).default(0),
+  sparkleDensity: z.number().min(0).max(1).default(0.5),
+  sparkleSize: z.number().min(0.5).max(2).default(1),
 })
 
 /** 程序化蒙版（内置蒙版）参数 schema：`id` 必填非空（条目存在即引用某档预设）。 */
@@ -645,6 +662,9 @@ export const LayerSchema: z.ZodType<Layer, z.ZodTypeDef, unknown> = z.object({
   holoAlpha: z.number().min(0).max(1).default(1),
   blend: BlendModeSchema.default("add"),
   opacity: z.number().min(0).max(1).default(1),
+  // 视差 / 距离感：additive default（0 = 现状，旧数据解析后不变），不必升 schemaVersion。
+  parallax: z.number().min(-1).max(1).default(0),
+  distance: z.number().min(-1).max(1).default(0),
   // 图层形态与文字参数：两个都是 additive default（旧数据解析为 normal / null），
   // 故不必升 schemaVersion。见 docs/superpowers/specs/2026-10-30-text-layer-design.md §3.5。
   kind: LayerKindSchema.default("normal"),

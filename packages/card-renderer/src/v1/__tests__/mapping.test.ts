@@ -38,6 +38,8 @@ function layer(over: Partial<Layer> = {}): Layer {
     holoAlpha: 1,
     blend: "add",
     opacity: 1,
+    parallax: 0,
+    distance: 0,
     kind: "normal",
     text: null,
     effects: [],
