@@ -1,0 +1,75 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows
+          - os: macos-latest
+            name: macos
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.9.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: apps/desktop/src-tauri -> target
+          key: ${{ matrix.name }}
+
+      - run: pnpm install --frozen-lockfile
+
+      # @prismwright/renderer 的 dist/ 不入库，桌面端 tsc 依赖它，必须先构建。
+      - run: pnpm build
+
+      # 发布说明跟 tag 对应：docs/releases/<tag>.md 存在就用它，否则交给 GitHub 自动生成。
+      - name: Prepare release notes
+        id: notes
+        shell: bash
+        run: |
+          file="docs/releases/${GITHUB_REF_NAME}.md"
+          if [ -f "$file" ]; then
+            delimiter="RELEASE_NOTES_$(date +%s)"
+            {
+              echo "body<<$delimiter"
+              cat "$file"
+              echo "$delimiter"
+            } >> "$GITHUB_OUTPUT"
+            echo "generated=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "body=" >> "$GITHUB_OUTPUT"
+            echo "generated=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: apps/desktop
+          tagName: ${{ github.ref_name }}
+          releaseName: Prismwright ${{ github.ref_name }}
+          releaseBody: ${{ steps.notes.outputs.body }}
+          generateReleaseNotes: ${{ steps.notes.outputs.generated }}
+          releaseDraft: false
+          prerelease: false
