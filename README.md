@@ -24,7 +24,7 @@ Prismwright 是一款本地优先的开源卡牌系列编辑器：导入卡面�
 
 ## 开发
 
-需要 Node.js 20+、pnpm 11、Rust stable（构建 Tauri）。Windows 还需要 WebView2
+需要 Node.js 22.13+（pnpm 11 要求）、pnpm 11、Rust stable（构建 Tauri）。Windows 还需要 WebView2
 （Windows 10/11 自带）。
 
 ```bash
