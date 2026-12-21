@@ -188,8 +188,7 @@
     "open": "素材预设",
     "category": {
       "frame": "边框",
-      "pattern": "花纹",
-      "mask": "蒙版"
+      "pattern": "花纹"
     },
     "frameDecoGold": "Art-Deco 金边",
     "frameClassicGold": "古典卷草金边",
@@ -204,12 +203,6 @@
     "patternHalftoneDots": "半调圆点",
     "patternCircuitCyan": "科技电路纹",
     "patternSparklesGold": "金色星点",
-    "patternFretGold": "回纹金边",
-    "maskOrnateFrame": "装饰边框",
-    "maskCornerFans": "四角扇形",
-    "maskSunburstRays": "放射光芒",
-    "maskCloudScroll": "祥云纹",
-    "maskHalftoneDots": "半调圆点",
-    "maskDiamondLattice": "菱形格"
+    "patternFretGold": "回纹金边"
   }
 }

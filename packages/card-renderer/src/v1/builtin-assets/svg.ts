@@ -71,6 +71,24 @@ export function corners(markup: string): string {
   )
 }
 
+/**
+ * 把彩色图案 SVG 转成蒙版用的白底纯黑版本。
+ *
+ * 同一套图案预设同时供图片与图像蒙版使用：作为蒙版时所有彩色填充 / 描边（含渐变引用）统一改成
+ * 纯黑，并在最底下垫一层白色背景；透明度 / 线条粗细等几何属性原样保留。默认「暗线」蒙版模式
+ * 下黑色区域保留图层，因此蒙版选的就是图案本身。
+ */
+export function toMaskSvg(svg: string): string {
+  const recolored = svg
+    .replace(/(fill|stroke)="url\(#[^)]+\)"/g, '$1="#000000"')
+    .replace(/(fill|stroke)="#[0-9a-fA-F]{3,8}"/g, '$1="#000000"')
+  const bg = `<rect width="${VIEW_W}" height="${VIEW_H}" fill="#ffffff"/>`
+  if (recolored.includes("</defs>")) {
+    return recolored.replace("</defs>", `</defs>${bg}`)
+  }
+  return recolored.replace(/(<svg[^>]*>)/, `$1${bg}`)
+}
+
 /** 四角星路径（四个尖角用二次曲线收腰）。 */
 export function starPath(x: number, y: number, r: number): string {
   return (

@@ -1,13 +1,18 @@
 /**
- * 内置图案素材注册表（边框 / 花纹 / 蒙版）。
+ * 内置图案素材注册表（边框 / 花纹，一套素材两用）。
  *
- * 每个素材以虚拟路径 `builtin:<id>` 落盘进图片字段（`image.path` / `imageMask.path`），
- * 渲染端按此注册表解析成 SVG 纹理，不读卡包目录。id 一经发布不改名（跨会话引用）。
- * 扩充方式：在 frames / patterns / masks 里加生成函数，再到本表加一条，并在
- * `effect.json` 的 `builtinAssets` 下补中英文名。
+ * 每个素材以虚拟路径落盘进图片字段：
+ * - 图片：`builtin:<id>`（彩色透明底 SVG）；
+ * - 图像蒙版：`builtin:mask/<id>`（同一图案的白底纯黑版本，由 {@link toMaskSvg} 派生）。
+ *
+ * 这样「图案预设」与「蒙版预设」完全共用同一套素材与选择列表，不再维护两套图案。
+ * 渲染端按本注册表解析成 SVG 纹理，不读卡包目录。id 一经发布不改名。
+ * 扩充方式：在 frames / patterns 里加生成函数，到本表加一条，并在 `effect.json` 的
+ * `builtinAssets` 下补中英文名。
  */
 import { BUILTIN_ASSET_PREFIX, isBuiltinAsset } from "@prismwright/schema"
 export { isBuiltinAsset } from "@prismwright/schema"
+import { toMaskSvg } from "./svg"
 import {
   frameCelestialGold,
   frameClassicGold,
@@ -26,25 +31,19 @@ import {
   patternSunburstGold,
   patternXiangyunGold,
 } from "./patterns"
-import {
-  maskCloudScroll,
-  maskCornerFans,
-  maskDiamondLattice,
-  maskHalftoneDots,
-  maskOrnateFrame,
-  maskSunburstRays,
-} from "./masks"
 
-export type BuiltinAssetCategory = "frame" | "pattern" | "mask"
+export type BuiltinAssetCategory = "frame" | "pattern"
 
 export interface BuiltinAsset {
-  /** 稳定标识（落盘为 `builtin:<id>`）。 */
+  /** 稳定标识（落盘为 `builtin:<id>`，蒙版为 `builtin:mask/<id>`）。 */
   readonly id: string
   /** `effect` 命名空间下的 i18n 键（素材名）。 */
   readonly labelKey: string
   readonly category: BuiltinAssetCategory
-  /** 完整 SVG 文档（640×896，viewBox 0 0 500 700）。 */
+  /** 图片用 SVG（透明底彩色，640×896，viewBox 0 0 500 700）。 */
   readonly svg: string
+  /** 蒙版用 SVG（同一图案的白底纯黑版本）。 */
+  readonly maskSvg: string
 }
 
 interface AssetSeed {
@@ -69,12 +68,6 @@ const SEEDS: readonly AssetSeed[] = [
   { id: "pattern-circuit-cyan", category: "pattern", label: "科技电路纹", make: patternCircuitCyan },
   { id: "pattern-sparkles-gold", category: "pattern", label: "金色星点", make: patternSparklesGold },
   { id: "pattern-fret-gold", category: "pattern", label: "回纹金边", make: patternFretGold },
-  { id: "mask-ornate-frame", category: "mask", label: "装饰边框", make: maskOrnateFrame },
-  { id: "mask-corner-fans", category: "mask", label: "四角扇形", make: maskCornerFans },
-  { id: "mask-sunburst-rays", category: "mask", label: "放射光芒", make: maskSunburstRays },
-  { id: "mask-cloud-scroll", category: "mask", label: "祥云纹", make: maskCloudScroll },
-  { id: "mask-halftone-dots", category: "mask", label: "半调圆点", make: maskHalftoneDots },
-  { id: "mask-diamond-lattice", category: "mask", label: "菱形格", make: maskDiamondLattice },
 ]
 
 /** 把素材 id 转成 camelCase 的 i18n 键段（`frame-deco-gold` → `frameDecoGold`）。 */
@@ -82,29 +75,55 @@ function camelId(id: string): string {
   return id.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase())
 }
 
-export const BUILTIN_ASSETS: readonly BuiltinAsset[] = SEEDS.map((seed) => ({
-  id: seed.id,
-  labelKey: `builtinAssets.${camelId(seed.id)}`,
-  category: seed.category,
-  svg: seed.make(),
-}))
+export const BUILTIN_ASSETS: readonly BuiltinAsset[] = SEEDS.map((seed) => {
+  const svg = seed.make()
+  return {
+    id: seed.id,
+    labelKey: `builtinAssets.${camelId(seed.id)}`,
+    category: seed.category,
+    svg,
+    maskSvg: toMaskSvg(svg),
+  }
+})
 
 const BY_ID = new Map(BUILTIN_ASSETS.map((a) => [a.id, a]))
 
-/** 素材 id → 落盘路径（`builtin:<id>`）。 */
+/** 蒙版路径在 `builtin:` 之后的前缀段：`builtin:mask/<id>`。 */
+const MASK_SEGMENT = "mask/"
+
+/** 图片路径：素材 id → `builtin:<id>`。 */
 export function builtinAssetPath(id: string): string {
   return `${BUILTIN_ASSET_PREFIX}${id}`
 }
 
-/** 按落盘路径查素材；非内置路径或未知 id 返回 null。 */
-export function findBuiltinAsset(path: string): BuiltinAsset | null {
-  if (!isBuiltinAsset(path)) return null
-  return BY_ID.get(path.slice(BUILTIN_ASSET_PREFIX.length)) ?? null
+/** 蒙版路径：素材 id → `builtin:mask/<id>`（同一图案的白底纯黑版本）。 */
+export function builtinMaskAssetPath(id: string): string {
+  return `${BUILTIN_ASSET_PREFIX}${MASK_SEGMENT}${id}`
 }
 
-/** 按落盘路径取 SVG 文本；找不到返回 null。 */
+/** 路径是否指向内置素材的蒙版变体（`builtin:mask/<id>`）。 */
+export function isBuiltinMaskAssetPath(path: string): boolean {
+  return path.startsWith(`${BUILTIN_ASSET_PREFIX}${MASK_SEGMENT}`)
+}
+
+function idOf(path: string): string | null {
+  if (!isBuiltinAsset(path)) return null
+  const rest = path.slice(BUILTIN_ASSET_PREFIX.length)
+  if (rest.startsWith(MASK_SEGMENT)) return rest.slice(MASK_SEGMENT.length)
+  return rest
+}
+
+/** 按落盘路径（图片或蒙版变体）查素材；非内置路径或未知 id 返回 null。 */
+export function findBuiltinAsset(path: string): BuiltinAsset | null {
+  const id = idOf(path)
+  return id === null ? null : (BY_ID.get(id) ?? null)
+}
+
+/** 按落盘路径取 SVG 文本（蒙版路径返回白底纯黑版本）；找不到返回 null。 */
 export function builtinAssetSvg(path: string): string | null {
-  return findBuiltinAsset(path)?.svg ?? null
+  const asset = findBuiltinAsset(path)
+  if (!asset) return null
+  return isBuiltinMaskAssetPath(path) ? asset.maskSvg : asset.svg
 }
 
 /** 某分类下的全部素材（保持注册表顺序）。 */

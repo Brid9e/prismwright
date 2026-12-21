@@ -188,8 +188,7 @@
     "open": "Asset presets",
     "category": {
       "frame": "Frames",
-      "pattern": "Patterns",
-      "mask": "Masks"
+      "pattern": "Patterns"
     },
     "frameDecoGold": "Art-Deco Gold Frame",
     "frameClassicGold": "Classic Scroll Gold Frame",
@@ -204,12 +203,6 @@
     "patternHalftoneDots": "Halftone Dots",
     "patternCircuitCyan": "Tech Circuit",
     "patternSparklesGold": "Gold Sparkles",
-    "patternFretGold": "Gold Fret Border",
-    "maskOrnateFrame": "Ornate Frame",
-    "maskCornerFans": "Corner Fans",
-    "maskSunburstRays": "Sunburst Rays",
-    "maskCloudScroll": "Cloud Scrolls",
-    "maskHalftoneDots": "Halftone Dots",
-    "maskDiamondLattice": "Diamond Lattice"
+    "patternFretGold": "Gold Fret Border"
   }
 }

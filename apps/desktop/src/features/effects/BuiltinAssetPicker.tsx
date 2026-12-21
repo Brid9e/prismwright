@@ -1,8 +1,8 @@
 /**
  * 内置图案素材选择器：图片字段旁的图标触发器 + 弹层分组网格（类似图层预设弹层）。
  *
- * 选择后把虚拟路径 `builtin:<id>` 写回图片字段的路径；渲染端从注册表解析 SVG，不需要上传文件。
- * `kind="image"` 显示边框 / 花纹（彩色透明底），`kind="mask"` 显示黑白蒙版。
+ * 图案与蒙版共用同一套素材列表（边框 / 花纹）。图片字段写 `builtin:<id>`（彩色透明底）；
+ * 图像蒙版字段写 `builtin:mask/<id>`（同一图案的白底纯黑版本），弹层缩略图随之显示黑白版。
  */
 import { useTranslation } from "react-i18next"
 import * as Popover from "@radix-ui/react-popover"
@@ -10,6 +10,7 @@ import { LayoutGrid } from "lucide-react"
 import { Tooltip } from "../../ui/Tooltip"
 import {
   builtinAssetPath,
+  builtinMaskAssetPath,
   builtinAssetsByCategory,
   findBuiltinAsset,
   type BuiltinAssetCategory,
@@ -19,12 +20,12 @@ export interface BuiltinAssetPickerProps {
   kind: "image" | "mask"
   /** 当前字段路径（用于高亮当前素材）。 */
   value: string
-  /** 选中素材：回传 `builtin:<id>`。 */
+  /** 选中素材：图片回传 `builtin:<id>`，蒙版回传 `builtin:mask/<id>`。 */
   onSelect: (path: string) => void
 }
 
-const IMAGE_CATEGORIES: readonly BuiltinAssetCategory[] = ["frame", "pattern"]
-const MASK_CATEGORIES: readonly BuiltinAssetCategory[] = ["mask"]
+/** 图片与蒙版共用同一套分类列表。 */
+const CATEGORIES: readonly BuiltinAssetCategory[] = ["frame", "pattern"]
 
 /** SVG → data URL（弹层缩略图直接内联渲染，无需走纹理缓存）。按素材缓存一次。 */
 const dataUrlCache = new Map<string, string>()
@@ -43,7 +44,6 @@ export function builtinAssetLabelKey(path: string): string | null {
 
 export function BuiltinAssetPicker({ kind, value, onSelect }: BuiltinAssetPickerProps) {
   const { t } = useTranslation("effect")
-  const categories = kind === "mask" ? MASK_CATEGORIES : IMAGE_CATEGORIES
   const active = findBuiltinAsset(value)
 
   return (
@@ -67,7 +67,7 @@ export function BuiltinAssetPicker({ kind, value, onSelect }: BuiltinAssetPicker
           className="z-50 w-80 rounded-card border border-line-soft bg-elevated p-2 outline-none popover-shadow"
         >
           <div className="flex max-h-96 flex-col gap-2 overflow-y-auto pr-1">
-            {categories.map((category) => (
+            {CATEGORIES.map((category) => (
               <div key={category} className="flex flex-col gap-1">
                 <div className="select-none px-0.5 text-num font-medium uppercase tracking-wide text-disabled">
                   {t(`builtinAssets.category.${category}`)}
@@ -75,13 +75,16 @@ export function BuiltinAssetPicker({ kind, value, onSelect }: BuiltinAssetPicker
                 <div className="grid grid-cols-3 gap-2">
                   {builtinAssetsByCategory(category).map((asset) => {
                     const isActive = active?.id === asset.id
+                    const thumb = kind === "mask" ? asset.maskSvg : asset.svg
+                    const path =
+                      kind === "mask" ? builtinMaskAssetPath(asset.id) : builtinAssetPath(asset.id)
                     return (
                       <Popover.Close asChild key={asset.id}>
                         <button
                           type="button"
                           aria-pressed={isActive}
                           title={t(asset.labelKey)}
-                          onClick={() => onSelect(builtinAssetPath(asset.id))}
+                          onClick={() => onSelect(path)}
                           className={`flex min-w-0 flex-col items-center gap-1 rounded-control border p-1 outline-none focus-visible:ring-2 focus-visible:ring-accent/50 ${
                             isActive
                               ? "border-accent bg-panel text-foreground"
@@ -90,11 +93,11 @@ export function BuiltinAssetPicker({ kind, value, onSelect }: BuiltinAssetPicker
                         >
                           <span
                             className={`block aspect-[5/7] w-full overflow-hidden rounded-chip border border-line-soft ${
-                              asset.category === "mask" ? "bg-white" : "bg-sunken"
+                              kind === "mask" ? "bg-white" : "bg-sunken"
                             }`}
                           >
                             <img
-                              src={assetDataUrl(asset.svg)}
+                              src={assetDataUrl(thumb)}
                               alt=""
                               draggable={false}
                               className="h-full w-full object-cover"
