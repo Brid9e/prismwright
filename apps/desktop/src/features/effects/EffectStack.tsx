@@ -50,6 +50,7 @@ import {
   presetChangePatch,
 } from "./effectOps"
 import { LayerPresetPicker, type LayerPresetUi } from "./LayerPresetPicker"
+import { BuiltinAssetPicker, builtinAssetLabelKey } from "./BuiltinAssetPicker"
 
 export interface EffectStackProps {
   /** 本面板所编辑目标的类型，用于过滤「＋ 添加效果」菜单（见注册表的 `scope`）。 */
@@ -217,14 +218,23 @@ export function EffectFields({
             // 配上传 / 替换按钮；已有路径时再给一个清除按钮。真实文件选择由父组件经 onPickImage
             // 拉起原生对话框，落盘目标由效果的 kind 决定。
             const path = String(params[field.key] ?? "")
+            const builtinLabel = builtinAssetLabelKey(path)
             const fileName = path ? (path.split("/").pop() ?? path) : ""
+            const displayName = builtinLabel ? t(builtinLabel) : fileName
             // 不 grow：控件区按内容宽右对齐（`ml-auto`），文件名与图标贴齐面板右缘——与卡面图的
             // 同一字段一致；若 grow 则控件区撑满、内容贴左，上传按钮会浮在中间。
             return (
               <PropertyRow key={field.key} label={label}>
                 <span className="min-w-0 max-w-[16ch] truncate text-label text-muted" title={path}>
-                  {fileName || t("imageMask.notSet")}
+                  {displayName || t("imageMask.notSet")}
                 </span>
+                {field.builtinPresets && (
+                  <BuiltinAssetPicker
+                    kind={field.builtinPresets}
+                    value={path}
+                    onSelect={(next) => onUpdate(effect.id, fieldPatch(field.key, next))}
+                  />
+                )}
                 <IconButton
                   icon={ImagePlus}
                   label={path ? t("imageMask.replace") : t("imageMask.upload")}

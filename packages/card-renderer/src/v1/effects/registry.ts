@@ -104,6 +104,11 @@ export interface FieldDescriptor {
    * 故标 `face` 从图层面板隐去——否则用户拖一个对画面毫无作用的滑块。
    */
   readonly scope?: EffectScope
+  /**
+   * 内置图案素材选择器：字段是图片路径时，按此分类过滤可选的 `builtin:` 素材。
+   * `image` = 边框 / 花纹（彩色透明底）；`mask` = 黑白蒙版；不设 = 不显示素材入口（如法线贴图）。
+   */
+  readonly builtinPresets?: "image" | "mask"
 }
 
 /** 打包成扁平 uniform 值的返回类型。 */
@@ -926,6 +931,7 @@ export const EFFECT_REGISTRY = {
         key: "path",
         labelKey: "imageMask.path",
         type: "image",
+        builtinPresets: "mask",
         visibleWhen: (p) => p.source !== "color",
       },
       {
@@ -1032,7 +1038,7 @@ export const EFFECT_REGISTRY = {
     defaultParams: () => parseParams("image", {}),
     labelKey: "image.label",
     fields: [
-      { key: "path", labelKey: "image.path", type: "image" },
+      { key: "path", labelKey: "image.path", type: "image", builtinPresets: "image" },
       // 跟随卡面（一键对齐）：打开后编辑器在写卡面变换时把填充方式 / 位移 / 缩放 / 旋转
       // 抄进本条目（见 packStore 的 applyFrontTransformToImage），参数里落的是具体数值。
       // 跟随时下面的填充方式与四个滑块不显示——写了也会被卡面值覆盖。
