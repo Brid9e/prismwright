@@ -228,25 +228,28 @@ export function EffectFields({
                 <span className="min-w-0 max-w-[16ch] truncate text-label text-muted" title={path}>
                   {displayName || t("imageMask.notSet")}
                 </span>
-                {field.builtinPresets && (
-                  <BuiltinAssetPicker
-                    kind={field.builtinPresets}
-                    value={path}
-                    onSelect={(next) => onUpdate(effect.id, fieldPatch(field.key, next))}
-                  />
-                )}
-                <IconButton
-                  icon={ImagePlus}
-                  label={path ? t("imageMask.replace") : t("imageMask.upload")}
-                  onClick={() => onPickImage(effect.id, field.key)}
-                />
-                {path && (
+                {/* 图标按钮紧挨排布（组内无 gap）：素材预设 / 上传替换 / 清除 */}
+                <div className="flex shrink-0 items-center">
+                  {field.builtinPresets && (
+                    <BuiltinAssetPicker
+                      kind={field.builtinPresets}
+                      value={path}
+                      onSelect={(next) => onUpdate(effect.id, fieldPatch(field.key, next))}
+                    />
+                  )}
                   <IconButton
-                    icon={Trash2}
-                    label={t("imageMask.remove")}
-                    onClick={() => onUpdate(effect.id, fieldPatch(field.key, ""))}
+                    icon={ImagePlus}
+                    label={path ? t("imageMask.replace") : t("imageMask.upload")}
+                    onClick={() => onPickImage(effect.id, field.key)}
                   />
-                )}
+                  {path && (
+                    <IconButton
+                      icon={Trash2}
+                      label={t("imageMask.remove")}
+                      onClick={() => onUpdate(effect.id, fieldPatch(field.key, ""))}
+                    />
+                  )}
+                </div>
               </PropertyRow>
             )
           }
