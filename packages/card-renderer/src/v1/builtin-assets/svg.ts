@@ -56,15 +56,19 @@ export function n(v: number): string {
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1)
 }
 
-/** 四角对称地复用同一份角落纹样：绕画布中心旋转 0 / 90 / 180 / 270 度。 */
+/**
+ * 四角对称地复用同一份左上角纹样。
+ *
+ * 注意不能用 90° 旋转：画布是 5:7 长方形，旋转后角会落到画布外；用水平 / 垂直镜像把左上角
+ * 纹样映到另外三个角（顶右、底左、底右）。
+ */
 export function corners(markup: string): string {
-  return [0, 90, 180, 270]
-    .map((deg) =>
-      deg === 0
-        ? markup
-        : `<g transform="rotate(${deg} ${CX} ${CY})">${markup}</g>`,
-    )
-    .join("")
+  return (
+    markup +
+    `<g transform="translate(${VIEW_W} 0) scale(-1 1)">${markup}</g>` +
+    `<g transform="translate(0 ${VIEW_H}) scale(1 -1)">${markup}</g>` +
+    `<g transform="translate(${VIEW_W} ${VIEW_H}) scale(-1 -1)">${markup}</g>`
+  )
 }
 
 /** 四角星路径（四个尖角用二次曲线收腰）。 */
