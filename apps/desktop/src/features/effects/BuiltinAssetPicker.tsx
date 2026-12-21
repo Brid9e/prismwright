@@ -7,6 +7,7 @@
 import { useTranslation } from "react-i18next"
 import * as Popover from "@radix-ui/react-popover"
 import { LayoutGrid } from "lucide-react"
+import { Tooltip } from "../../ui/Tooltip"
 import {
   builtinAssetPath,
   builtinAssetsByCategory,
@@ -47,17 +48,18 @@ export function BuiltinAssetPicker({ kind, value, onSelect }: BuiltinAssetPicker
 
   return (
     <Popover.Root>
-      <Popover.Trigger asChild>
-        <button
-          type="button"
-          aria-label={t("builtinAssets.open")}
-          title={t("builtinAssets.open")}
-          aria-haspopup="dialog"
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-muted outline-none hover:bg-elevated hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent/50"
-        >
-          <LayoutGrid size={14} />
-        </button>
-      </Popover.Trigger>
+      <Tooltip label={t("builtinAssets.open")}>
+        <Popover.Trigger asChild>
+          <button
+            type="button"
+            aria-label={t("builtinAssets.open")}
+            aria-haspopup="dialog"
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-control text-muted outline-none hover:bg-elevated hover:text-foreground focus-visible:ring-2 focus-visible:ring-accent/50"
+          >
+            <LayoutGrid size={14} />
+          </button>
+        </Popover.Trigger>
+      </Tooltip>
       <Popover.Portal>
         <Popover.Content
           sideOffset={6}
