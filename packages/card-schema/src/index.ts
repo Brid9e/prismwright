@@ -126,6 +126,8 @@ export {
   exceedsNestDepth,
 } from "./tree.js"
 export {
+  BUILTIN_ASSET_PREFIX,
+  isBuiltinAsset,
   collectFaceAssets,
   collectCardAssets,
   collectPackAssets,

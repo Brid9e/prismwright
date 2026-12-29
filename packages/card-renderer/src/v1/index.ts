@@ -24,6 +24,18 @@ export { MAX_ZOOM, MIN_ZOOM } from "./zoom"
 // 内置蒙版预设：UI 用 MASK_PRESETS 填下拉、选中即用 materializePreset 物化整组参数。
 export { MASK_PRESETS, materializePreset } from "./mask-presets/registry"
 export type { MaskPreset } from "./mask-presets/registry"
+// 内置图案素材预设（边框 / 花纹，一套素材同时供图片与蒙版使用）：注册表 + 虚拟路径解析。
+export {
+  BUILTIN_ASSETS,
+  builtinAssetPath,
+  builtinMaskAssetPath,
+  isBuiltinMaskAssetPath,
+  builtinAssetSvg,
+  builtinAssetsByCategory,
+  findBuiltinAsset,
+  isBuiltinAsset,
+} from "./builtin-assets/registry"
+export type { BuiltinAsset, BuiltinAssetCategory } from "./builtin-assets/registry"
 // 效果注册表：UI 据此生成面板、store 据此取默认值与槽位上限——效果栈的单一元数据来源。
 export {
   EFFECT_REGISTRY,

@@ -183,5 +183,26 @@
     "modified": "Modified",
     "label": "Preset",
     "custom": "Custom"
+  },
+  "builtinAssets": {
+    "open": "Asset presets",
+    "category": {
+      "frame": "Frames",
+      "pattern": "Patterns"
+    },
+    "frameDecoGold": "Art-Deco Gold Frame",
+    "frameClassicGold": "Classic Scroll Gold Frame",
+    "frameCelestialGold": "Celestial Gold Frame",
+    "frameTechCyan": "Tech Cyan Frame",
+    "frameFloralGold": "Floral Gold Frame",
+    "patternGuillocheGold": "Gold Guilloché",
+    "patternSunburstGold": "Gold Sunburst",
+    "patternXiangyunGold": "Gold Auspicious Clouds",
+    "patternSeigaihaGold": "Gold Seigaiha Waves",
+    "patternDiamondLattice": "Diamond Lattice",
+    "patternHalftoneDots": "Halftone Dots",
+    "patternCircuitCyan": "Tech Circuit",
+    "patternSparklesGold": "Gold Sparkles",
+    "patternFretGold": "Gold Fret Border"
   }
 }

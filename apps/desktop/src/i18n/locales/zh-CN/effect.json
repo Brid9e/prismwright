@@ -183,5 +183,26 @@
     "modified": "已调整",
     "label": "预设",
     "custom": "自定义"
+  },
+  "builtinAssets": {
+    "open": "素材预设",
+    "category": {
+      "frame": "边框",
+      "pattern": "花纹"
+    },
+    "frameDecoGold": "Art-Deco 金边",
+    "frameClassicGold": "古典卷草金边",
+    "frameCelestialGold": "星月金边",
+    "frameTechCyan": "科技切角青边",
+    "frameFloralGold": "花叶金边",
+    "patternGuillocheGold": "金色扭索纹",
+    "patternSunburstGold": "金色星芒",
+    "patternXiangyunGold": "金色祥云纹",
+    "patternSeigaihaGold": "金色青海波",
+    "patternDiamondLattice": "菱形格",
+    "patternHalftoneDots": "半调圆点",
+    "patternCircuitCyan": "科技电路纹",
+    "patternSparklesGold": "金色星点",
+    "patternFretGold": "回纹金边"
   }
 }

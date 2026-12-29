@@ -66,6 +66,26 @@ describe("createResolveAsset", () => {
     expect(onMissing).toHaveBeenCalledWith("assets/missing.png")
   })
 
+  it("内置素材从注册表取 SVG 做成 blob URL，不读系列文件", async () => {
+    const resolve = createResolveAsset({ rootDir: "/tmp/p", onMissing: vi.fn() })
+    const texture = await resolve("builtin:frame-deco-gold")
+    expect(packFs.readAssetBytes).not.toHaveBeenCalled()
+    expect(texture).toEqual({ isTexture: true })
+    expect(loadMock).toHaveBeenCalled()
+    const blob = vi.mocked(URL.createObjectURL).mock.calls[0]?.[0] as Blob
+    expect(blob.type).toContain("image/svg+xml")
+    expect(await blob.text()).toContain("<svg")
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:fake")
+  })
+
+  it("未知内置素材上报并抛出，同样不读系列文件", async () => {
+    const onMissing = vi.fn()
+    const resolve = createResolveAsset({ rootDir: "/tmp/p", onMissing })
+    await expect(resolve("builtin:nope")).rejects.toThrow()
+    expect(packFs.readAssetBytes).not.toHaveBeenCalled()
+    expect(onMissing).toHaveBeenCalledWith("builtin:nope")
+  })
+
   it("加载失败（解码失败）时同样上报", async () => {
     loadMock.mockImplementationOnce(
       (_url: string, _onLoad: unknown, _onProgress: unknown, onError: (e: unknown) => void) => {

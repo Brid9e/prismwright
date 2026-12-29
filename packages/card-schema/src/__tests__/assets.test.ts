@@ -9,9 +9,11 @@
 import { describe, it, expect } from "vitest"
 import type { Card, Effect, Layer } from "../types"
 import {
+  BUILTIN_ASSET_PREFIX,
   collectCardAssets,
   collectCoverAssets,
   collectFaceAssets,
+  isBuiltinAsset,
 } from "../assets"
 
 const im = (path: string, id = "im"): Effect => ({
@@ -152,6 +154,36 @@ describe("collectCardAssets", () => {
 describe("collectFaceAssets", () => {
   it("空图层列表不产出空串", () => {
     expect(collectFaceAssets({ ...card, layers: [] })).toEqual([])
+  })
+})
+
+describe("内置素材路径（builtin:）", () => {
+  it("前缀判定：只有 builtin: 开头才算内置素材", () => {
+    expect(BUILTIN_ASSET_PREFIX).toBe("builtin:")
+    expect(isBuiltinAsset("builtin:frame-deco-gold")).toBe(true)
+    expect(isBuiltinAsset("assets/a.png")).toBe(false)
+    expect(isBuiltinAsset("")).toBe(false)
+    expect(isBuiltinAsset("foo/builtin:x")).toBe(false)
+  })
+
+  it("资产收集跳过内置路径（图片 / 法线 / 蒙版 / 擦除），普通路径照常收集", () => {
+    const mixed: Card = {
+      ...card,
+      layers: [
+        layer("bg", [
+          img("builtin:frame-deco-gold", "img", "builtin:mask-ornate-frame"),
+        ]),
+        layer("l1", [
+          im("builtin:mask-ornate-frame", "im"),
+          erase("builtin:mask-dots-grid", "er"),
+          img("assets/cards/c1/real.png", "img2", "assets/cards/c1/real-n.png"),
+        ]),
+      ],
+    }
+    expect(collectCardAssets(mixed)).toEqual([
+      "assets/cards/c1/real.png",
+      "assets/cards/c1/real-n.png",
+    ])
   })
 })
 

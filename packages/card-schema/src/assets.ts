@@ -13,6 +13,19 @@ import { flattenLayers } from "./tree.js"
 import type { Card, CardFace, Pack } from "./types.js"
 
 /**
+ * 内置图案素材的虚拟路径前缀（如 `builtin:frame-deco-gold`）。
+ *
+ * 内置素材随应用分发、由渲染端从内置注册表解析，不是系列目录里的文件；故所有收集 / IO
+ * 入口都经 {@link isBuiltinAsset} 跳过它们。
+ */
+export const BUILTIN_ASSET_PREFIX = "builtin:"
+
+/** 路径是否指向内置素材（只判前缀；是否真实存在由渲染端注册表决定）。 */
+export function isBuiltinAsset(rel: string): boolean {
+  return rel.startsWith(BUILTIN_ASSET_PREFIX)
+}
+
+/**
  * 收集单个卡面（卡片正面或系列背面）引用的资源相对路径。
  *
  * 顺序为图层树的深度优先顺序（图面、图片、蒙版、擦除图）。卡面已没有独立的前景图字段。
@@ -22,15 +35,19 @@ import type { Card, CardFace, Pack } from "./types.js"
  */
 export function collectFaceAssets(face: CardFace): string[] {
   const rels: string[] = []
+  // 内置素材（builtin:）不是系列目录里的文件，不进资产清单。
+  const push = (rel: string | undefined) => {
+    if (rel && !isBuiltinAsset(rel)) rels.push(rel)
+  }
   // 摊平后逐层收集：老数据无子层，等价于扁平遍历；有子层时子树里的资源也被收全。
   for (const { layer } of flattenLayers(face.layers)) {
     const mask = resolveImageMask(layer.effects)
-    if (mask?.path) rels.push(mask.path)
+    push(mask?.path)
     const image = resolveImage(layer.effects)
-    if (image?.path) rels.push(image.path)
-    if (image?.normalPath) rels.push(image.normalPath)
+    push(image?.path)
+    push(image?.normalPath)
     const layerErase = resolveEraseMask(layer.effects)
-    if (layerErase?.path) rels.push(layerErase.path)
+    push(layerErase?.path)
   }
   return rels
 }
